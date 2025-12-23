@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Quality Analysis | Garissa County Groundwater</title>
+
+    <!-- External CSS Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <!-- Internal Styles -->
+    <style>
+        /* GARISSA COUNTY THEME */
+        :root {
+            --primary: #1e6b52;
+            --primary-light: #2a8c6c;
+            --secondary: #d4a017;
+            --accent: #e67e22;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --info: #3498db;
+            --dark-blue: #2c3e50;
+            --light-blue: #85c1e9;
+            --dark: #1a252f;
+            --light: #f8f9fa;
+            --sand: #f7dc6f;
+            --earth: #8b4513;
+            --water: #5dade2;
+
+            /* Typography */
+            --font-xs: 0.625rem;
+            --font-sm: 0.75rem;
+            --font-base: 0.875rem;
+            --font-md: 0.9375rem;
+            --font-lg: 1rem;
+            --font-xl: 1.125rem;
+            --font-2xl: 1.25rem;
+            --font-3xl: 1.5rem;
+            --font-4xl: 1.75rem;
+
+            /* Spacing */
+            --space-0: 0rem;
+            --space-1: 0.125rem;
+            --space-2: 0.25rem;
+            --space-3: 0.375rem;
+            --space-4: 0.5rem;
+            --space-5: 0.625rem;
+            --space-6: 0.75rem;
+            --space-7: 0.875rem;
+            --space-8: 1rem;
+            --space-9: 1.25rem;
+            --space-10: 1.5rem;
+
+            /* Design Elements */
+            --radius-sm: 0.25rem;
+            --radius: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: var(--font-base);
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            overflow-x: hidden;
+        }
+
+        /* Dashboard Container */
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary) 0%, #1a4d3e 100%);
+            color: white;
+            padding: var(--space-8);
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            margin-bottom: var(--space-10);
+            padding-bottom: var(--space-6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-xl);
+            color: var(--primary);
+        }
+
+        .sidebar-header-content h1 {
+            font-size: var(--font-lg);
+            font-weight: 700;
+            color: white;
+            margin-bottom: var(--space-1);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            margin-bottom: var(--space-10);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: var(--space-8);
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--info);
+        }
+
+        .page-title-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: var(--font-xl);
+        }
+
+        /* Water Quality Statistics Bar */
+        .quality-stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .quality-stat-item {
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--info);
+            transition: transform 0.3s ease;
+        }
+
+        .quality-stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .quality-stat-value {
+            font-size: var(--font-2xl);
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: var(--space-1);
+        }
+
+        /* Quality Filters Bar */
+        .quality-filters-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            margin-bottom: var(--space-6);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            box-shadow: var(--shadow);
+        }
+
+        .quality-filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .quality-filter-label {
+            font-size: var(--font-sm);
+            color: #666;
+            margin-bottom: var(--space-2);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .quality-filter-control {
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid #ddd;
+            border-radius: var(--radius);
+            font-size: var(--font-sm);
+            background: white;
+            transition: border-color 0.3s ease;
+        }
+
+        .quality-filter-control:focus {
+            outline: none;
+            border-color: var(--info);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+        }
+
+        /* Quality Map Container */
+        .quality-map-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            height: 400px;
+            position: relative;
+            margin-bottom: var(--space-6);
+        }
+
+        #quality-map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            border-radius: var(--radius-lg);
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f0f0f0;
+            border-top: 5px solid var(--info);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-4);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: var(--space-4) var(--space-6);
+            border-radius: var(--radius);
+            color: white;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        .notification.info {
+            background: var(--info);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: var(--radius);
+            padding: var(--space-2);
+            margin-bottom: var(--space-6);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab {
+            flex: 1;
+            padding: var(--space-4);
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--info);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Quality Cards */
+        .quality-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .quality-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--info);
+        }
+
+        .quality-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Charts */
+        .quality-charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .quality-chart-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+        }
+
+        .quality-chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Data Table */
+        .quality-table-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow-lg);
+            overflow-x: auto;
+        }
+
+        .quality-data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .quality-data-table th {
+            background: var(--info);
+            color: white;
+            padding: var(--space-4);
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        .quality-data-table td {
+            padding: var(--space-4);
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .quality-data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: var(--space-3) var(--space-6);
+            border-radius: var(--radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-info {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-sm {
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--font-sm);
+        }
+
+        /* Quality Indicators */
+        .quality-indicator {
+            display: inline-block;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-sm);
+            font-size: var(--font-sm);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .quality-good {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .quality-moderate {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .quality-poor {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .quality-unknown {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        /* Parameter Standards Table */
+        .standards-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: var(--space-4);
+        }
+
+        .standards-table th {
+            background: #f8f9fa;
+            padding: var(--space-3);
+            text-align: left;
+            font-weight: 600;
+            color: var(--dark);
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .standards-table td {
+            padding: var(--space-3);
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .standards-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Legend */
+        .quality-map-legend {
+            position: absolute;
+            bottom: 16px;
+            right: 10px;
+            background: #ffffff;
+            padding: 10px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            z-index: 1000;
+            max-width: 210px;
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-2);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 250px;
+            }
+
+            .main-content {
+                margin-left: 250px;
+                width: calc(100% - 250px);
+            }
+
+            .quality-filters-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .quality-map-container {
+                height: 300px;
+            }
+
+            .quality-filters-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .quality-stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .quality-charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .top-bar {
+                flex-direction: column;
+                gap: var(--space-4);
+            }
+
+            .quality-stats-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+
+        /* Popup Styles */
+        .quality-popup {
+            min-width: 220px;
+        }
+
+        .quality-popup h4 {
+            color: var(--info);
+            margin-bottom: var(--space-3);
+            padding-bottom: var(--space-2);
+            border-bottom: 2px solid var(--info);
+        }
+
+        .quality-popup .details {
+            display: grid;
+            gap: var(--space-2);
+        }
+
+        .quality-popup .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .quality-popup .detail-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .quality-popup .detail-value {
+            font-weight: 600;
+            color: var(--dark);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-header-icon">
+                    <i class="fas fa-water"></i>
+                </div>
+                <div class="sidebar-header-content">
+                    <h1>Garissa Water Resources</h1>
+                    <p style="font-size: var(--font-sm); opacity: 0.9;">Water Quality Analysis Dashboard</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard Overview</span>
+                </a>
+                <a href="water-points.html" class="nav-item" data-page="water-points">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Water Points Analysis</span>
+                </a>
+                <a href="borehole-planning.html" class="nav-item" data-page="borehole-planning">
+                    <i class="fas fa-hard-hat"></i>
+                    <span>Borehole Planning</span>
+                </a>
+                <a href="water-quality.html" class="nav-item active" data-page="water-quality">
+                    <i class="fas fa-flask"></i>
+                    <span>Water Quality</span>
+                </a>
+                <a href="cost-analysis.html" class="nav-item" data-page="cost-analysis">
+                    <i class="fas fa-calculator"></i>
+                    <span>Cost Analysis</span>
+                </a>
+                <a href="suitability.html" class="nav-item" data-page="suitability">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Suitability Mapping</span>
+                </a>
+            </nav>
+
+            <div style="margin-top: auto; padding-top: var(--space-8); border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);">
+                    <i class="fas fa-database" style="color: var(--secondary);"></i>
+                    <span style="font-size: var(--font-sm);">Data Sources:</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Acacia Water Data</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Merti Database 2016</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Water Quality Lab Tests</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: var(--space-6);">
+                    <div class="page-title-icon">
+                        <i class="fas fa-flask"></i>
+                    </div>
+                    <div>
+                        <h2 style="color: var(--info); margin-bottom: var(--space-1);">
+                            Garissa County Water Quality Analysis
+                        </h2>
+                        <p style="color: #666;">
+                            Comprehensive analysis of water quality parameters including EC, TDS, salinity, chloride,
+                            and fluoride
+                        </p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-4);">
+                    <button class="btn btn-info" id="refresh-quality">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+                    </button>
+                    <button class="btn btn-primary" id="export-quality-report">
+                        <i class="fas fa-download"></i>
+                        Export Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Water Quality Statistics Bar -->
+            <div class="quality-stats-bar">
+                <div class="quality-stat-item">
+                    <div class="quality-stat-value" id="total-quality-points">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Total Points Analyzed</div>
+                </div>
+                <div class="quality-stat-item">
+                    <div class="quality-stat-value" id="good-quality-count">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Good Quality Points</div>
+                </div>
+                <div class="quality-stat-item">
+                    <div class="quality-stat-value" id="moderate-quality-count">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Moderate Quality</div>
+                </div>
+                <div class="quality-stat-item">
+                    <div class="quality-stat-value" id="poor-quality-count">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Poor Quality</div>
+                </div>
+                <div class="quality-stat-item">
+                    <div class="quality-stat-value" id="avg-ec-display">0 μS/cm</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Average EC</div>
+                </div>
+                <div class="quality-stat-item">
+                    <div class="quality-stat-value" id="avg-fluoride-display">0 mg/L</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Average Fluoride</div>
+                </div>
+            </div>
+
+            <!-- Enhanced Quality Filters Bar -->
+            <div class="quality-filters-bar">
+                <div class="quality-filter-group">
+                    <label class="quality-filter-label">
+                        <i class="fas fa-filter"></i>
+                        Overall Quality
+                    </label>
+                    <select class="quality-filter-control" id="quality-filter">
+                        <option value="all">All Quality Levels</option>
+                        <option value="good">Good Quality</option>
+                        <option value="moderate">Moderate Quality</option>
+                        <option value="poor">Poor Quality</option>
+                        <option value="unknown">Unknown Quality</option>
+                    </select>
+                </div>
+
+                <div class="quality-filter-group">
+                    <label class="quality-filter-label">
+                        <i class="fas fa-tint"></i>
+                        EC Range (μS/cm)
+                    </label>
+                    <select class="quality-filter-control" id="ec-filter">
+                        <option value="all">All EC Values</option>
+                        <option value="low">Low (≤ 1000)</option>
+                        <option value="moderate">Moderate (1001-1500)</option>
+                        <option value="high">High (1501-2000)</option>
+                        <option value="very-high">Very High (> 2000)</option>
+                    </select>
+                </div>
+
+                <div class="quality-filter-group">
+                    <label class="quality-filter-label">
+                        <i class="fas fa-skull-crossbones"></i>
+                        Fluoride Range (mg/L)
+                    </label>
+                    <select class="quality-filter-control" id="fluoride-filter">
+                        <option value="all">All Fluoride Values</option>
+                        <option value="safe">Safe (≤ 1.5)</option>
+                        <option value="moderate">Moderate (1.6-2.5)</option>
+                        <option value="high">High (> 2.5)</option>
+                    </select>
+                </div>
+
+                <div class="quality-filter-group">
+                    <label class="quality-filter-label">
+                        <i class="fas fa-map"></i>
+                        Sub-County
+                    </label>
+                    <select class="quality-filter-control" id="subcounty-filter">
+                        <option value="all">All Sub-Counties</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="quality-filter-group" style="display: flex; align-items: flex-end; gap: var(--space-2);">
+                    <button class="btn btn-info btn-sm" id="apply-quality-filters">
+                        <i class="fas fa-check"></i> Apply
+                    </button>
+                    <button class="btn btn-sm" id="clear-quality-filters" style="background: #f8f9fa;">
+                        <i class="fas fa-redo"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Water Quality Content -->
+            <div id="quality-content">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" data-tab="overview">
+                        <i class="fas fa-chart-pie"></i> Quality Overview
+                    </div>
+                    <div class="tab" data-tab="analysis">
+                        <i class="fas fa-chart-bar"></i> Detailed Analysis
+                    </div>
+                    <div class="tab" data-tab="standards">
+                        <i class="fas fa-clipboard-check"></i> Standards Compliance
+                    </div>
+                    
+                </div>
+
+                <!-- Overview Tab -->
+                <div id="overview-tab" class="tab-content active">
+                    <!-- Quality Map -->
+                    <div class="quality-map-container">
+                        <div id="quality-map"></div>
+                        <div class="loading-overlay" id="quality-map-loading">
+                            <div class="loading-spinner"></div>
+                            <div style="color: var(--info); font-weight: 500;">Loading water quality data...</div>
+                        </div>
+
+                        <!-- Legend -->
+                        <div class="quality-map-legend">
+                            <div style="font-weight:600; margin-bottom:8px; color:var(--info); font-size:13.5px;">
+                                <i class="fas fa-legend"></i> Water Quality Legend
+                            </div>
+                            <div id="quality-legend-content">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quality Cards -->
+                    <div class="quality-cards">
+                        <div class="quality-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--success); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--success); margin-bottom: var(--space-1);">
+                                        Good Quality Water
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Meets WHO standards for all parameters
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="good-quality-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="quality-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--warning); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--warning); margin-bottom: var(--space-1);">
+                                        Moderate Quality
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Some parameters exceed WHO guidelines
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="moderate-quality-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="quality-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--danger); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--danger); margin-bottom: var(--space-1);">
+                                        Poor Quality Water
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Multiple parameters exceed safe limits
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="poor-quality-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Tab -->
+                <div id="analysis-tab" class="tab-content" style="display: none;">
+                    <!-- Charts Section -->
+                    <div class="quality-charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="quality-chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--info);">Water Quality Distribution</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="pie" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="doughnut" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="quality-chart-container">
+                                <canvas id="quality-distribution-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="quality-chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--info);">EC Distribution (μS/cm)</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="bar" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="line" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="quality-chart-container">
+                                <canvas id="ec-distribution-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Parameter Analysis -->
+                    <div class="quality-charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="quality-chart-card">
+                            <h4 style="color: var(--info); margin-bottom: var(--space-4);">Fluoride Distribution (mg/L)
+                            </h4>
+                            <div class="quality-chart-container">
+                                <canvas id="fluoride-distribution-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="quality-chart-card">
+                            <h4 style="color: var(--info); margin-bottom: var(--space-4);">Chloride Distribution (mg/L)
+                            </h4>
+                            <div class="quality-chart-container">
+                                <canvas id="chloride-distribution-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Standards Tab -->
+                <div id="standards-tab" class="tab-content" style="display: none;">
+                    <div class="quality-chart-card">
+                        <h4 style="color: var(--info); margin-bottom: var(--space-4);">
+                            <i class="fas fa-clipboard-check"></i> Water Quality Standards Compliance
+                        </h4>
+
+                        <div style="overflow-x: auto; margin-bottom: var(--space-6);">
+                            <table class="standards-table">
+                                <thead>
+                                    <tr>
+                                        <th>Parameter</th>
+                                        <th>WHO Standard</th>
+                                        <th>KEBS Standard</th>
+                                        <th>Average in Garissa</th>
+                                        <th>WHO Compliance</th>
+                                        <th>KEBS Compliance</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>EC (μS/cm)</strong></td>
+                                        <td>≤ 1500</td>
+                                        <td>≤ 1000</td>
+                                        <td id="avg-ec">0</td>
+                                        <td id="who-ec-compliance">0%</td>
+                                        <td id="kebs-ec-compliance">0%</td>
+                                        <td><span id="ec-status"
+                                                class="quality-indicator quality-unknown">Unknown</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>TDS (mg/L)</strong></td>
+                                        <td>≤ 1000</td>
+                                        <td>≤ 500</td>
+                                        <td id="avg-tds">0</td>
+                                        <td id="who-tds-compliance">0%</td>
+                                        <td id="kebs-tds-compliance">0%</td>
+                                        <td><span id="tds-status"
+                                                class="quality-indicator quality-unknown">Unknown</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Chloride (mg/L)</strong></td>
+                                        <td>≤ 250</td>
+                                        <td>≤ 200</td>
+                                        <td id="avg-chloride">0</td>
+                                        <td id="who-chloride-compliance">0%</td>
+                                        <td id="kebs-chloride-compliance">0%</td>
+                                        <td><span id="chloride-status"
+                                                class="quality-indicator quality-unknown">Unknown</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Fluoride (mg/L)</strong></td>
+                                        <td>≤ 1.5</td>
+                                        <td>≤ 1.0</td>
+                                        <td id="avg-fluoride">0</td>
+                                        <td id="who-fluoride-compliance">0%</td>
+                                        <td id="kebs-fluoride-compliance">0%</td>
+                                        <td><span id="fluoride-status"
+                                                class="quality-indicator quality-unknown">Unknown</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div
+                            style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); margin-top: var(--space-6);">
+                            <h5 style="color: var(--info); margin-bottom: var(--space-3);">
+                                <i class="fas fa-lightbulb"></i> Key Recommendations
+                            </h5>
+                            <div id="quality-recommendations">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Tab -->
+                <div id="map-tab" class="tab-content" style="display: none;">
+                    <div class="quality-map-container" style="height: 500px;">
+                        <div id="detailed-quality-map"></div>
+                        <div class="loading-overlay" id="detailed-map-loading">
+                            <div class="loading-spinner"></div>
+                            <div style="color: var(--info); font-weight: 500;">Loading detailed quality map...</div>
+                        </div>
+                    </div>
+
+                    <div
+                        style="background: white; border-radius: var(--radius-lg); padding: var(--space-4); margin-top: var(--space-6); box-shadow: var(--shadow);">
+                        <h4 style="color: var(--info); margin-bottom: var(--space-4);">
+                            <i class="fas fa-map-marked-alt"></i> Water Quality Map Information
+                        </h4>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
+                            <div>
+                                <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">Visible
+                                    Points</div>
+                                <div style="font-size: var(--font-2xl); font-weight: 700; color: var(--info);"
+                                    id="visible-quality-points">0</div>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">Good Quality
+                                </div>
+                                <div style="font-size: var(--font-xl); font-weight: 600; color: var(--success);"
+                                    id="map-good-quality">0</div>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">Poor Quality
+                                </div>
+                                <div style="font-size: var(--font-xl); font-weight: 600; color: var(--danger);"
+                                    id="map-poor-quality">0</div>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">High Fluoride
+                                    (>1.5)</div>
+                                <div style="font-size: var(--font-xl); font-weight: 600; color: var(--danger);"
+                                    id="map-high-fluoride">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="quality-table-container">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
+                        <h4 style="color: var(--info);">
+                            <i class="fas fa-table"></i> Water Quality Data
+                        </h4>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <button class="btn btn-info btn-sm" id="export-quality-csv">
+                                <i class="fas fa-download"></i> Export CSV
+                            </button>
+                            <button class="btn btn-sm" style="background: #f8f9fa;" onclick="showQualityDetails()">
+                                <i class="fas fa-info-circle"></i> Show Details
+                            </button>
+                        </div>
+                    </div>
+                    <table class="quality-data-table" id="quality-data-table">
+                        <thead>
+                            <tr>
+                                <th>Water Point</th>
+                                <th>Location</th>
+                                <th>EC (μS/cm)</th>
+                                <th>TDS (mg/L)</th>
+                                <th>Chloride (mg/L)</th>
+                                <th>Fluoride (mg/L)</th>
+                                <th>Salinity</th>
+                                <th>Overall Quality</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quality-table-body">
+                            <!-- Will be populated dynamically -->
+                        </tbody>
+                    </table>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4);">
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            Showing <span id="quality-table-start">1</span>-<span id="quality-table-end">10</span> of
+                            <span id="quality-table-total">0</span> records
+                        </div>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <button class="btn btn-sm" id="prev-quality-page" disabled style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <span style="padding: var(--space-2) var(--space-4); font-size: var(--font-sm);">Page
+                                <span id="current-quality-page">1</span></span>
+                            <button class="btn btn-sm" id="next-quality-page" disabled style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <!-- Water Quality Analysis Script -->
+    <script>
+        // WATER QUALITY ANALYSIS SYSTEM - ENHANCED VERSION
+
+        // Application Configuration
+        const QualityConfig = {
+            mapCenter: [0.5, 39.5],
+            mapZoom: 8,
+            colors: {
+                good: '#27ae60',
+                moderate: '#f39c12',
+                poor: '#e74c3c',
+                unknown: '#95a5a6'
+            },
+            qualityParameters: {
+                ec: { who: 1500, kebs: 1000 },
+                tds: { who: 1000, kebs: 500 },
+                chloride: { who: 250, kebs: 200 },
+                fluoride: { who: 1.5, kebs: 1.0 }
+            },
+            apiEndpoints: {
+                waterPoints: 'Garisa_water_point.json',
+                countyBoundary: 'Garisa_county.json',
+                subcountyBoundary: 'Garisa_sub_county.json'
+            }
+        };
+
+        // Application State
+        const QualityState = {
+            waterPoints: [],
+            filteredPoints: [],
+            qualityStats: {},
+            map: null,
+            detailedMap: null,
+            charts: {},
+            currentTab: 'overview',
+            isLoading: true,
+            subcounties: new Set(),
+            currentPage: 1,
+            pageSize: 10,
+            markerCluster: null,
+            detailedMarkerCluster: null
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                showLoading('Initializing Water Quality Analysis System...');
+                initializeEventListeners();
+                await loadWaterQualityData();
+                initializeMaps();
+                initializeCharts();
+                processQualityData();
+                updateQualityStatistics();
+                updateQualityUI();
+                hideLoading();
+                showNotification('Water quality analysis system loaded successfully!', 'success');
+            } catch (error) {
+                console.error('Failed to initialize water quality application:', error);
+                showNotification('Error loading water quality analysis: ' + error.message, 'error');
+                hideLoading();
+            }
+        });
+
+        // Load water quality data
+        async function loadWaterQualityData() {
+            try {
+                const response = await fetch(QualityConfig.apiEndpoints.waterPoints);
+                if (!response.ok) {
+                    throw new Error(`Failed to load water quality data: ${response.status}`);
+                }
+
+                const dataset = await response.json();
+
+                if (dataset && dataset.features) {
+                    QualityState.waterPoints = dataset.features.map(feature => {
+                        const attrs = feature.attributes || {};
+                        const geometry = feature.geometry || {};
+
+                        // Extract quality parameters
+                        const ecValue = parseFloat(attrs.ec) || 0;
+                        const tdsValue = parseFloat(attrs.tds) || 0;
+                        const chlorideValue = parseFloat(attrs.chloride) || 0;
+                        const fluorideValue = parseFloat(attrs.fluoride) || 0;
+
+                        // Calculate TDS from EC if not available
+                        const tds = tdsValue > 0 ? tdsValue : ecValue * 0.64;
+
+                        // Determine overall quality
+                        const overallQuality = determineOverallQuality(ecValue, tds, chlorideValue, fluorideValue);
+
+                        // Extract subcounty
+                        const subcounty = attrs.admin_2 || attrs.subcounty || '';
+                        if (subcounty && subcounty.trim()) {
+                            QualityState.subcounties.add(subcounty.trim());
+                        }
+
+                        return {
+                            fid: attrs.FID || 0,
+                            name: attrs.name || 'Unnamed Water Point',
+                            latitude: attrs.latitude || geometry.y || 0,
+                            longitude: attrs.longitude || geometry.x || 0,
+                            ec: ecValue,
+                            tds: tds,
+                            salinity: attrs.salinity || '',
+                            chloride: chlorideValue,
+                            fluoride: fluorideValue,
+                            water_quality: attrs.water_qual || 'Unknown',
+                            overall_quality: overallQuality,
+                            admin_1: attrs.admin_1 || 'Garissa',
+                            admin_2: subcounty,
+                            admin_3: attrs.admin_3 || attrs.ward || '',
+                            operation_status: attrs.operation_ || 'Unknown',
+                            well_depth: parseFloat(attrs.well_depth) || 0,
+                            yield: parseFloat(attrs.yield) || 0
+                        };
+                    });
+
+                    QualityState.filteredPoints = [...QualityState.waterPoints];
+                    console.log(`Loaded ${QualityState.waterPoints.length} water points for quality analysis`);
+
+                    // Populate filters
+                    populateSubcountyFilter();
+                } else {
+                    throw new Error('Invalid data format');
+                }
+            } catch (error) {
+                console.error('Error loading water quality data:', error);
+                createSampleQualityData();
+                showNotification('Using sample data - real data not available', 'warning');
+            }
+        }
+
+        // Create sample quality data for demonstration
+        function createSampleQualityData() {
+            const sampleSubcounties = ['Dadaab', 'Fafi', 'Garissa Township', 'Balambala', 'Ijara', 'Lagdera'];
+
+            QualityState.waterPoints = Array.from({ length: 100 }, (_, i) => {
+                const subcounty = sampleSubcounties[Math.floor(Math.random() * sampleSubcounties.length)];
+                QualityState.subcounties.add(subcounty);
+
+                const ecValue = 500 + Math.random() * 2000;
+                const tdsValue = ecValue * 0.64;
+                const chlorideValue = Math.random() * 300;
+                const fluorideValue = Math.random() * 3;
+
+                const overallQuality = determineOverallQuality(ecValue, tdsValue, chlorideValue, fluorideValue);
+
+                return {
+                    fid: i + 1,
+                    name: `Water Point ${i + 1}`,
+                    latitude: 0.1 + Math.random() * 1.5,
+                    longitude: 39.5 + Math.random() * 2,
+                    ec: ecValue,
+                    tds: tdsValue,
+                    salinity: (Math.random() * 5).toFixed(2),
+                    chloride: chlorideValue,
+                    fluoride: fluorideValue,
+                    water_quality: ['Good', 'Moderate', 'Poor', 'Unknown'][Math.floor(Math.random() * 4)],
+                    overall_quality: overallQuality,
+                    admin_1: 'Garissa',
+                    admin_2: subcounty,
+                    admin_3: `Ward ${Math.floor(Math.random() * 5) + 1}`,
+                    operation_status: ['Operational', 'Non-operational'][Math.floor(Math.random() * 2)],
+                    well_depth: 50 + Math.random() * 150,
+                    yield: Math.random() * 50
+                };
+            });
+
+            QualityState.filteredPoints = [...QualityState.waterPoints];
+            populateSubcountyFilter();
+        }
+
+        // Determine overall water quality
+        function determineOverallQuality(ec, tds, chloride, fluoride) {
+            let score = 0;
+            let parametersAssessed = 0;
+
+            // EC assessment
+            if (ec > 0) {
+                parametersAssessed++;
+                if (ec <= 1000) score += 3;
+                else if (ec <= 1500) score += 2;
+                else if (ec <= 2000) score += 1;
+            }
+
+            // TDS assessment
+            if (tds > 0) {
+                parametersAssessed++;
+                if (tds <= 500) score += 3;
+                else if (tds <= 1000) score += 2;
+                else if (tds <= 1500) score += 1;
+            }
+
+            // Chloride assessment
+            if (chloride > 0) {
+                parametersAssessed++;
+                if (chloride <= 100) score += 3;
+                else if (chloride <= 250) score += 2;
+                else if (chloride <= 400) score += 1;
+            }
+
+            // Fluoride assessment
+            if (fluoride > 0) {
+                parametersAssessed++;
+                if (fluoride <= 0.5) score += 3;
+                else if (fluoride <= 1.5) score += 2;
+                else if (fluoride <= 2.5) score += 1;
+            }
+
+            if (parametersAssessed === 0) return 'unknown';
+
+            const averageScore = score / parametersAssessed;
+
+            if (averageScore >= 2.5) return 'good';
+            else if (averageScore >= 1.5) return 'moderate';
+            else return 'poor';
+        }
+
+        // Populate subcounty filter dropdown
+        function populateSubcountyFilter() {
+            const filter = document.getElementById('subcounty-filter');
+            if (!filter) return;
+
+            filter.innerHTML = '<option value="all">All Sub-Counties</option>';
+
+            Array.from(QualityState.subcounties).sort().forEach(subcounty => {
+                if (subcounty && subcounty.trim()) {
+                    const option = document.createElement('option');
+                    option.value = subcounty;
+                    option.textContent = subcounty;
+                    filter.appendChild(option);
+                }
+            });
+        }
+
+        // Initialize maps
+        function initializeMaps() {
+            // Main quality map
+            QualityState.map = L.map('quality-map', {
+                center: QualityConfig.mapCenter,
+                zoom: QualityConfig.mapZoom,
+                minZoom: 6,
+                maxZoom: 18,
+                zoomControl: false
+            });
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(QualityState.map);
+
+            L.control.zoom({ position: 'topright' }).addTo(QualityState.map);
+            L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(QualityState.map);
+
+            QualityState.markerCluster = L.markerClusterGroup({
+                maxClusterRadius: 50,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            QualityState.map.addLayer(QualityState.markerCluster);
+
+            // Detailed quality map
+            QualityState.detailedMap = L.map('detailed-quality-map', {
+                center: QualityConfig.mapCenter,
+                zoom: QualityConfig.mapZoom,
+                minZoom: 6,
+                maxZoom: 18,
+                zoomControl: false
+            });
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(QualityState.detailedMap);
+
+            L.control.zoom({ position: 'topright' }).addTo(QualityState.detailedMap);
+            L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(QualityState.detailedMap);
+
+            QualityState.detailedMarkerCluster = L.markerClusterGroup({
+                maxClusterRadius: 50,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            QualityState.detailedMap.addLayer(QualityState.detailedMarkerCluster);
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Quality distribution chart
+            const qualityCtx = document.getElementById('quality-distribution-chart');
+            if (qualityCtx) {
+                QualityState.charts.quality = new Chart(qualityCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Good Quality', 'Moderate Quality', 'Poor Quality', 'Unknown'],
+                        datasets: [{
+                            data: [0, 0, 0, 0],
+                            backgroundColor: [
+                                QualityConfig.colors.good,
+                                QualityConfig.colors.moderate,
+                                QualityConfig.colors.poor,
+                                QualityConfig.colors.unknown
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // EC distribution chart
+            const ecCtx = document.getElementById('ec-distribution-chart');
+            if (ecCtx) {
+                QualityState.charts.ec = new Chart(ecCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['≤ 1000', '1001-1500', '1501-2000', '> 2000'],
+                        datasets: [{
+                            label: 'Number of Water Points',
+                            data: [0, 0, 0, 0],
+                            backgroundColor: [
+                                '#27ae60',
+                                '#f39c12',
+                                '#e74c3c',
+                                '#8b0000'
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Water Points',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: '#f0f0f0'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'EC Range (μS/cm)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Fluoride distribution chart
+            const fluorideCtx = document.getElementById('fluoride-distribution-chart');
+            if (fluorideCtx) {
+                QualityState.charts.fluoride = new Chart(fluorideCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['≤ 0.5', '0.6-1.5', '1.6-2.5', '> 2.5'],
+                        datasets: [{
+                            label: 'Number of Water Points',
+                            data: [0, 0, 0, 0],
+                            backgroundColor: [
+                                '#27ae60',
+                                '#f39c12',
+                                '#e74c3c',
+                                '#8b0000'
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Water Points',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Fluoride Range (mg/L)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Chloride distribution chart
+            const chlorideCtx = document.getElementById('chloride-distribution-chart');
+            if (chlorideCtx) {
+                QualityState.charts.chloride = new Chart(chlorideCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['≤ 100', '101-250', '251-400', '> 400'],
+                        datasets: [{
+                            label: 'Number of Water Points',
+                            data: [0, 0, 0, 0],
+                            backgroundColor: [
+                                '#27ae60',
+                                '#f39c12',
+                                '#e74c3c',
+                                '#8b0000'
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Water Points',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Chloride Range (mg/L)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Process quality data and update maps
+        function processQualityData() {
+            // Clear existing markers
+            if (QualityState.markerCluster) {
+                QualityState.markerCluster.clearLayers();
+            }
+            if (QualityState.detailedMarkerCluster) {
+                QualityState.detailedMarkerCluster.clearLayers();
+            }
+
+            // Add water point markers to both maps
+            QualityState.filteredPoints.forEach(point => {
+                if (point.latitude && point.longitude) {
+                    const lat = parseFloat(point.latitude);
+                    const lng = parseFloat(point.longitude);
+
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        const color = getQualityColor(point.overall_quality);
+                        const radius = Math.min(10, Math.max(5, (point.ec || 0) / 500));
+
+                        // Create marker for main map
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: radius,
+                            fillColor: color,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+
+                        const popupContent = createQualityPopup(point, color);
+                        marker.bindPopup(popupContent);
+
+                        marker.on('click', function () {
+                            QualityState.map.setView([lat, lng], 14);
+                        });
+
+                        QualityState.markerCluster.addLayer(marker);
+
+                        // Create marker for detailed map
+                        const detailedMarker = L.circleMarker([lat, lng], {
+                            radius: radius,
+                            fillColor: color,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+
+                        detailedMarker.bindPopup(popupContent);
+                        QualityState.detailedMarkerCluster.addLayer(detailedMarker);
+                    }
+                }
+            });
+
+            updateQualityLegend();
+            updateMapInfo();
+        }
+
+        // Create quality popup content
+        function createQualityPopup(point, color) {
+            const qualityText = point.overall_quality.charAt(0).toUpperCase() + point.overall_quality.slice(1);
+
+            return `
+                <div class="quality-popup">
+                    <h4>${point.name}</h4>
+                    <div class="details">
+                        <div class="detail-item">
+                            <span class="detail-label">Quality:</span>
+                            <span class="detail-value" style="color: ${color}">${qualityText}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">EC:</span>
+                            <span class="detail-value">${point.ec.toFixed(0)} μS/cm</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">TDS:</span>
+                            <span class="detail-value">${point.tds.toFixed(0)} mg/L</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Fluoride:</span>
+                            <span class="detail-value">${point.fluoride.toFixed(2)} mg/L</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Chloride:</span>
+                            <span class="detail-value">${point.chloride.toFixed(0)} mg/L</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Salinity:</span>
+                            <span class="detail-value">${point.salinity || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Location:</span>
+                            <span class="detail-value">${point.admin_2 || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Get color based on quality
+        function getQualityColor(quality) {
+            if (!quality) return QualityConfig.colors.unknown;
+            return QualityConfig.colors[quality] || QualityConfig.colors.unknown;
+        }
+
+        // Update quality legend
+        function updateQualityLegend() {
+            const legendContent = document.getElementById('quality-legend-content');
+            if (!legendContent) return;
+
+            legendContent.innerHTML = `
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${QualityConfig.colors.good};"></div>
+                    <span>Good Quality</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${QualityConfig.colors.moderate};"></div>
+                    <span>Moderate Quality</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${QualityConfig.colors.poor};"></div>
+                    <span>Poor Quality</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${QualityConfig.colors.unknown};"></div>
+                    <span>Unknown Quality</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 0.8em; color: #666; padding: 5px; background: #f8f9fa; border-radius: 3px;">
+                    <i class="fas fa-info-circle"></i> Marker size indicates EC level
+                </div>
+            `;
+        }
+
+        // Update map information
+        function updateMapInfo() {
+            if (!QualityState.detailedMap) return;
+
+            const visiblePoints = QualityState.filteredPoints.filter(point => {
+                return QualityState.detailedMap.getBounds().contains([point.latitude, point.longitude]);
+            });
+
+            const goodQuality = visiblePoints.filter(p => p.overall_quality === 'good').length;
+            const poorQuality = visiblePoints.filter(p => p.overall_quality === 'poor').length;
+            const highFluoride = visiblePoints.filter(p => p.fluoride > 1.5).length;
+
+            document.getElementById('visible-quality-points').textContent = visiblePoints.length;
+            document.getElementById('map-good-quality').textContent = goodQuality;
+            document.getElementById('map-poor-quality').textContent = poorQuality;
+            document.getElementById('map-high-fluoride').textContent = highFluoride;
+        }
+
+        // Calculate quality statistics
+        function updateQualityStatistics() {
+            const stats = {
+                totalPoints: QualityState.filteredPoints.length,
+                qualityCounts: {
+                    good: 0,
+                    moderate: 0,
+                    poor: 0,
+                    unknown: 0
+                },
+                parameterStats: {
+                    ec: { total: 0, count: 0, avg: 0, whoCompliance: 0, kebsCompliance: 0 },
+                    tds: { total: 0, count: 0, avg: 0, whoCompliance: 0, kebsCompliance: 0 },
+                    chloride: { total: 0, count: 0, avg: 0, whoCompliance: 0, kebsCompliance: 0 },
+                    fluoride: { total: 0, count: 0, avg: 0, whoCompliance: 0, kebsCompliance: 0 }
+                },
+                ecDistribution: { low: 0, moderate: 0, high: 0, veryHigh: 0 },
+                fluorideDistribution: { low: 0, moderate: 0, high: 0, veryHigh: 0 },
+                chlorideDistribution: { low: 0, moderate: 0, high: 0, veryHigh: 0 }
+            };
+
+            QualityState.filteredPoints.forEach(point => {
+                // Count by overall quality
+                stats.qualityCounts[point.overall_quality]++;
+
+                // EC statistics
+                if (point.ec > 0) {
+                    stats.parameterStats.ec.total += point.ec;
+                    stats.parameterStats.ec.count++;
+                    if (point.ec <= QualityConfig.qualityParameters.ec.who) stats.parameterStats.ec.whoCompliance++;
+                    if (point.ec <= QualityConfig.qualityParameters.ec.kebs) stats.parameterStats.ec.kebsCompliance++;
+
+                    if (point.ec <= 1000) stats.ecDistribution.low++;
+                    else if (point.ec <= 1500) stats.ecDistribution.moderate++;
+                    else if (point.ec <= 2000) stats.ecDistribution.high++;
+                    else stats.ecDistribution.veryHigh++;
+                }
+
+                // TDS statistics
+                if (point.tds > 0) {
+                    stats.parameterStats.tds.total += point.tds;
+                    stats.parameterStats.tds.count++;
+                    if (point.tds <= QualityConfig.qualityParameters.tds.who) stats.parameterStats.tds.whoCompliance++;
+                    if (point.tds <= QualityConfig.qualityParameters.tds.kebs) stats.parameterStats.tds.kebsCompliance++;
+                }
+
+                // Chloride statistics
+                if (point.chloride > 0) {
+                    stats.parameterStats.chloride.total += point.chloride;
+                    stats.parameterStats.chloride.count++;
+                    if (point.chloride <= QualityConfig.qualityParameters.chloride.who) stats.parameterStats.chloride.whoCompliance++;
+                    if (point.chloride <= QualityConfig.qualityParameters.chloride.kebs) stats.parameterStats.chloride.kebsCompliance++;
+
+                    if (point.chloride <= 100) stats.chlorideDistribution.low++;
+                    else if (point.chloride <= 250) stats.chlorideDistribution.moderate++;
+                    else if (point.chloride <= 400) stats.chlorideDistribution.high++;
+                    else stats.chlorideDistribution.veryHigh++;
+                }
+
+                // Fluoride statistics
+                if (point.fluoride > 0) {
+                    stats.parameterStats.fluoride.total += point.fluoride;
+                    stats.parameterStats.fluoride.count++;
+                    if (point.fluoride <= QualityConfig.qualityParameters.fluoride.who) stats.parameterStats.fluoride.whoCompliance++;
+                    if (point.fluoride <= QualityConfig.qualityParameters.fluoride.kebs) stats.parameterStats.fluoride.kebsCompliance++;
+
+                    if (point.fluoride <= 0.5) stats.fluorideDistribution.low++;
+                    else if (point.fluoride <= 1.5) stats.fluorideDistribution.moderate++;
+                    else if (point.fluoride <= 2.5) stats.fluorideDistribution.high++;
+                    else stats.fluorideDistribution.veryHigh++;
+                }
+            });
+
+            // Calculate averages
+            if (stats.parameterStats.ec.count > 0) {
+                stats.parameterStats.ec.avg = stats.parameterStats.ec.total / stats.parameterStats.ec.count;
+            }
+            if (stats.parameterStats.tds.count > 0) {
+                stats.parameterStats.tds.avg = stats.parameterStats.tds.total / stats.parameterStats.tds.count;
+            }
+            if (stats.parameterStats.chloride.count > 0) {
+                stats.parameterStats.chloride.avg = stats.parameterStats.chloride.total / stats.parameterStats.chloride.count;
+            }
+            if (stats.parameterStats.fluoride.count > 0) {
+                stats.parameterStats.fluoride.avg = stats.parameterStats.fluoride.total / stats.parameterStats.fluoride.count;
+            }
+
+            QualityState.qualityStats = stats;
+        }
+
+        // Update UI elements
+        function updateQualityUI() {
+            const stats = QualityState.qualityStats;
+
+            // Update statistics displays
+            document.getElementById('total-quality-points').textContent = stats.totalPoints;
+            document.getElementById('good-quality-count').textContent = stats.qualityCounts.good;
+            document.getElementById('moderate-quality-count').textContent = stats.qualityCounts.moderate;
+            document.getElementById('poor-quality-count').textContent = stats.qualityCounts.poor;
+            document.getElementById('avg-ec-display').textContent = stats.parameterStats.ec.avg.toFixed(0) + ' μS/cm';
+            document.getElementById('avg-fluoride-display').textContent = stats.parameterStats.fluoride.avg.toFixed(2) + ' mg/L';
+
+            // Update charts
+            if (QualityState.charts.quality) {
+                QualityState.charts.quality.data.datasets[0].data = [
+                    stats.qualityCounts.good,
+                    stats.qualityCounts.moderate,
+                    stats.qualityCounts.poor,
+                    stats.qualityCounts.unknown
+                ];
+                QualityState.charts.quality.update();
+            }
+
+            if (QualityState.charts.ec) {
+                QualityState.charts.ec.data.datasets[0].data = [
+                    stats.ecDistribution.low,
+                    stats.ecDistribution.moderate,
+                    stats.ecDistribution.high,
+                    stats.ecDistribution.veryHigh
+                ];
+                QualityState.charts.ec.update();
+            }
+
+            if (QualityState.charts.fluoride) {
+                QualityState.charts.fluoride.data.datasets[0].data = [
+                    stats.fluorideDistribution.low,
+                    stats.fluorideDistribution.moderate,
+                    stats.fluorideDistribution.high,
+                    stats.fluorideDistribution.veryHigh
+                ];
+                QualityState.charts.fluoride.update();
+            }
+
+            if (QualityState.charts.chloride) {
+                QualityState.charts.chloride.data.datasets[0].data = [
+                    stats.chlorideDistribution.low,
+                    stats.chlorideDistribution.moderate,
+                    stats.chlorideDistribution.high,
+                    stats.chlorideDistribution.veryHigh
+                ];
+                QualityState.charts.chloride.update();
+            }
+
+            updateComplianceTable();
+            updateQualityAnalysis();
+            updateQualityTable();
+        }
+
+        // Update compliance table
+        function updateComplianceTable() {
+            const stats = QualityState.qualityStats.parameterStats;
+            const params = QualityConfig.qualityParameters;
+
+            // Update EC row
+            if (stats.ec.count > 0) {
+                document.getElementById('avg-ec').textContent = stats.ec.avg.toFixed(0);
+                const whoCompliance = (stats.ec.whoCompliance / stats.ec.count * 100).toFixed(1);
+                const kebsCompliance = (stats.ec.kebsCompliance / stats.ec.count * 100).toFixed(1);
+
+                document.getElementById('who-ec-compliance').textContent = whoCompliance + '%';
+                document.getElementById('kebs-ec-compliance').textContent = kebsCompliance + '%';
+
+                const statusElement = document.getElementById('ec-status');
+                statusElement.className = 'quality-indicator ';
+                if (whoCompliance >= 80) {
+                    statusElement.textContent = 'Good';
+                    statusElement.classList.add('quality-good');
+                } else if (whoCompliance >= 50) {
+                    statusElement.textContent = 'Moderate';
+                    statusElement.classList.add('quality-moderate');
+                } else {
+                    statusElement.textContent = 'Poor';
+                    statusElement.classList.add('quality-poor');
+                }
+            }
+
+            // Update TDS row
+            if (stats.tds.count > 0) {
+                document.getElementById('avg-tds').textContent = stats.tds.avg.toFixed(0);
+                const whoCompliance = (stats.tds.whoCompliance / stats.tds.count * 100).toFixed(1);
+                const kebsCompliance = (stats.tds.kebsCompliance / stats.tds.count * 100).toFixed(1);
+
+                document.getElementById('who-tds-compliance').textContent = whoCompliance + '%';
+                document.getElementById('kebs-tds-compliance').textContent = kebsCompliance + '%';
+
+                const statusElement = document.getElementById('tds-status');
+                statusElement.className = 'quality-indicator ';
+                if (whoCompliance >= 80) {
+                    statusElement.textContent = 'Good';
+                    statusElement.classList.add('quality-good');
+                } else if (whoCompliance >= 50) {
+                    statusElement.textContent = 'Moderate';
+                    statusElement.classList.add('quality-moderate');
+                } else {
+                    statusElement.textContent = 'Poor';
+                    statusElement.classList.add('quality-poor');
+                }
+            }
+
+            // Update Chloride row
+            if (stats.chloride.count > 0) {
+                document.getElementById('avg-chloride').textContent = stats.chloride.avg.toFixed(0);
+                const whoCompliance = (stats.chloride.whoCompliance / stats.chloride.count * 100).toFixed(1);
+                const kebsCompliance = (stats.chloride.kebsCompliance / stats.chloride.count * 100).toFixed(1);
+
+                document.getElementById('who-chloride-compliance').textContent = whoCompliance + '%';
+                document.getElementById('kebs-chloride-compliance').textContent = kebsCompliance + '%';
+
+                const statusElement = document.getElementById('chloride-status');
+                statusElement.className = 'quality-indicator ';
+                if (whoCompliance >= 80) {
+                    statusElement.textContent = 'Good';
+                    statusElement.classList.add('quality-good');
+                } else if (whoCompliance >= 50) {
+                    statusElement.textContent = 'Moderate';
+                    statusElement.classList.add('quality-moderate');
+                } else {
+                    statusElement.textContent = 'Poor';
+                    statusElement.classList.add('quality-poor');
+                }
+            }
+
+            // Update Fluoride row
+            if (stats.fluoride.count > 0) {
+                document.getElementById('avg-fluoride').textContent = stats.fluoride.avg.toFixed(2);
+                const whoCompliance = (stats.fluoride.whoCompliance / stats.fluoride.count * 100).toFixed(1);
+                const kebsCompliance = (stats.fluoride.kebsCompliance / stats.fluoride.count * 100).toFixed(1);
+
+                document.getElementById('who-fluoride-compliance').textContent = whoCompliance + '%';
+                document.getElementById('kebs-fluoride-compliance').textContent = kebsCompliance + '%';
+
+                const statusElement = document.getElementById('fluoride-status');
+                statusElement.className = 'quality-indicator ';
+                if (whoCompliance >= 80) {
+                    statusElement.textContent = 'Good';
+                    statusElement.classList.add('quality-good');
+                } else if (whoCompliance >= 50) {
+                    statusElement.textContent = 'Moderate';
+                    statusElement.classList.add('quality-moderate');
+                } else {
+                    statusElement.textContent = 'Poor';
+                    statusElement.classList.add('quality-poor');
+                }
+            }
+
+            updateRecommendations();
+        }
+
+        // Update quality analysis
+        function updateQualityAnalysis() {
+            const stats = QualityState.qualityStats;
+
+            // Good quality analysis
+            const goodAnalysis = document.getElementById('good-quality-analysis');
+            if (goodAnalysis) {
+                const percentage = stats.totalPoints > 0 ? ((stats.qualityCounts.good / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                goodAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.qualityCounts.good}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Points</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #3498db, #2980b9); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${percentage}%</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">of Total</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg EC:</span>
+                            <span style="font-weight: 600; color: var(--success);">${stats.parameterStats.ec.avg.toFixed(0)} μS/cm</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg Fluoride:</span>
+                            <span style="font-weight: 600; color: var(--success);">${stats.parameterStats.fluoride.avg.toFixed(2)} mg/L</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Moderate quality analysis
+            const moderateAnalysis = document.getElementById('moderate-quality-analysis');
+            if (moderateAnalysis) {
+                const percentage = stats.totalPoints > 0 ? ((stats.qualityCounts.moderate / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                moderateAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #f39c12, #e67e22); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.qualityCounts.moderate}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Points</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #95a5a6, #7f8c8d); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${percentage}%</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">of Total</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg EC:</span>
+                            <span style="font-weight: 600; color: var(--warning);">${stats.parameterStats.ec.avg.toFixed(0)} μS/cm</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg Fluoride:</span>
+                            <span style="font-weight: 600; color: var(--warning);">${stats.parameterStats.fluoride.avg.toFixed(2)} mg/L</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Poor quality analysis
+            const poorAnalysis = document.getElementById('poor-quality-analysis');
+            if (poorAnalysis) {
+                const percentage = stats.totalPoints > 0 ? ((stats.qualityCounts.poor / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                poorAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.qualityCounts.poor}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Points</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #34495e, #2c3e50); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${percentage}%</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">of Total</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">High EC Points:</span>
+                            <span style="font-weight: 600; color: var(--danger);">${stats.ecDistribution.veryHigh}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">High Fluoride Points:</span>
+                            <span style="font-weight: 600; color: var(--danger);">${stats.fluorideDistribution.veryHigh}</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Update recommendations
+        function updateRecommendations() {
+            const stats = QualityState.qualityStats;
+            const recommendationsDiv = document.getElementById('quality-recommendations');
+
+            if (!recommendationsDiv) return;
+
+            let recommendations = '';
+
+            // EC recommendations
+            if (stats.ecDistribution.veryHigh > 0) {
+                recommendations += `<p><i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> ${stats.ecDistribution.veryHigh} water points have EC > 2000 μS/cm. Consider treatment for salinity.</p>`;
+            }
+
+            // Fluoride recommendations
+            const highFluoride = stats.fluorideDistribution.high + stats.fluorideDistribution.veryHigh;
+            if (highFluoride > 0) {
+                recommendations += `<p><i class="fas fa-exclamation-triangle" style="color: var(--danger);"></i> ${highFluoride} water points have fluoride > 1.5 mg/L. Defluoridation treatment recommended.</p>`;
+            }
+
+            // Chloride recommendations
+            if (stats.chlorideDistribution.veryHigh > 0) {
+                recommendations += `<p><i class="fas fa-exclamation-triangle" style="color: var(--warning);"></i> ${stats.chlorideDistribution.veryHigh} water points have chloride > 400 mg/L. Monitor for corrosion issues.</p>`;
+            }
+
+            // General water quality recommendations
+            const poorQualityPercentage = (stats.qualityCounts.poor / stats.totalPoints) * 100;
+            if (poorQualityPercentage > 30) {
+                recommendations += `<p><i class="fas fa-clipboard-list" style="color: var(--primary);"></i> High proportion (${poorQualityPercentage.toFixed(1)}%) of poor quality water points indicates need for comprehensive water treatment strategy.</p>`;
+            }
+
+            // Data completeness
+            const dataCompleteness = ((stats.totalPoints - stats.qualityCounts.unknown) / stats.totalPoints) * 100;
+            if (dataCompleteness < 70) {
+                recommendations += `<p><i class="fas fa-database" style="color: var(--info);"></i> Only ${dataCompleteness.toFixed(1)}% of water points have quality data. Expand water quality monitoring program.</p>`;
+            }
+
+            if (!recommendations) {
+                recommendations = '<p><i class="fas fa-check-circle" style="color: var(--success);"></i> Overall water quality is satisfactory. Continue regular monitoring and maintenance.</p>';
+            }
+
+            recommendationsDiv.innerHTML = recommendations;
+        }
+
+        // Update quality table
+        function updateQualityTable() {
+            const tableBody = document.getElementById('quality-table-body');
+            if (!tableBody) return;
+
+            tableBody.innerHTML = '';
+
+            const startIndex = (QualityState.currentPage - 1) * QualityState.pageSize;
+            const endIndex = Math.min(startIndex + QualityState.pageSize, QualityState.filteredPoints.length);
+            const pageData = QualityState.filteredPoints.slice(startIndex, endIndex);
+
+            pageData.forEach((point, index) => {
+                const row = document.createElement('tr');
+                const qualityColor = getQualityColor(point.overall_quality);
+                const qualityText = point.overall_quality.charAt(0).toUpperCase() + point.overall_quality.slice(1);
+
+                row.innerHTML = `
+                    <td><strong>${point.name}</strong></td>
+                    <td>${point.admin_2 || 'N/A'}</td>
+                    <td>${point.ec.toFixed(0)}</td>
+                    <td>${point.tds.toFixed(0)}</td>
+                    <td>${point.chloride.toFixed(0)}</td>
+                    <td>${point.fluoride.toFixed(2)}</td>
+                    <td>${point.salinity || 'N/A'}</td>
+                    <td>
+                        <span class="quality-indicator" style="background-color: ${qualityColor};">${qualityText}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm" onclick="showQualityPointOnMap(${point.latitude}, ${point.longitude})" 
+                                style="background: #f8f9fa; padding: 2px 6px;">
+                            <i class="fas fa-map-marker-alt" style="font-size: 0.8em;"></i>
+                        </button>
+                    </td>
+                `;
+
+                tableBody.appendChild(row);
+            });
+
+            // Update table info
+            document.getElementById('quality-table-start').textContent = startIndex + 1;
+            document.getElementById('quality-table-end').textContent = endIndex;
+            document.getElementById('quality-table-total').textContent = QualityState.filteredPoints.length;
+            document.getElementById('current-quality-page').textContent = QualityState.currentPage;
+
+            // Update pagination buttons
+            const prevButton = document.getElementById('prev-quality-page');
+            const nextButton = document.getElementById('next-quality-page');
+            prevButton.disabled = QualityState.currentPage === 1;
+            nextButton.disabled = endIndex >= QualityState.filteredPoints.length;
+        }
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.dataset.tab;
+                    switchQualityTab(tabId);
+                });
+            });
+
+            // Filter controls
+            document.getElementById('apply-quality-filters').addEventListener('click', applyQualityFilters);
+            document.getElementById('clear-quality-filters').addEventListener('click', resetQualityFilters);
+            document.getElementById('refresh-quality').addEventListener('click', refreshQualityData);
+
+            // Export buttons
+            document.getElementById('export-quality-report').addEventListener('click', exportQualityReport);
+            document.getElementById('export-quality-csv').addEventListener('click', exportQualityCSV);
+
+            // Chart type buttons
+            document.querySelectorAll('[data-chart-type]').forEach(button => {
+                button.addEventListener('click', function () {
+                    const chartType = this.dataset.chartType;
+                    const chartCard = this.closest('.quality-chart-card');
+                    const chartId = chartCard.querySelector('canvas').id.replace('-distribution-chart', '');
+                    switchQualityChartType(chartId, chartType);
+                });
+            });
+
+            // Pagination
+            document.getElementById('prev-quality-page').addEventListener('click', () => {
+                if (QualityState.currentPage > 1) {
+                    QualityState.currentPage--;
+                    updateQualityTable();
+                }
+            });
+
+            document.getElementById('next-quality-page').addEventListener('click', () => {
+                const totalPages = Math.ceil(QualityState.filteredPoints.length / QualityState.pageSize);
+                if (QualityState.currentPage < totalPages) {
+                    QualityState.currentPage++;
+                    updateQualityTable();
+                }
+            });
+        }
+
+        // Switch between quality tabs
+        function switchQualityTab(tabId) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.tab === tabId) {
+                    tab.classList.add('active');
+                }
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                content.style.display = 'none';
+            });
+
+            const tabContent = document.getElementById(tabId + '-tab');
+            if (tabContent) {
+                tabContent.classList.add('active');
+                tabContent.style.display = 'block';
+            }
+
+            QualityState.currentTab = tabId;
+
+            // Update map info when map tab is selected
+            if (tabId === 'map') {
+                setTimeout(updateMapInfo, 100);
+            }
+        }
+
+        // Apply quality filters
+        function applyQualityFilters() {
+            const qualityFilter = document.getElementById('quality-filter').value;
+            const ecFilter = document.getElementById('ec-filter').value;
+            const fluorideFilter = document.getElementById('fluoride-filter').value;
+            const subcountyFilter = document.getElementById('subcounty-filter').value;
+
+            QualityState.filteredPoints = QualityState.waterPoints.filter(point => {
+                // Quality filter
+                if (qualityFilter !== 'all' && point.overall_quality !== qualityFilter) {
+                    return false;
+                }
+
+                // EC filter
+                if (ecFilter !== 'all') {
+                    if (ecFilter === 'low' && point.ec > 1000) return false;
+                    if (ecFilter === 'moderate' && (point.ec <= 1000 || point.ec > 1500)) return false;
+                    if (ecFilter === 'high' && (point.ec <= 1500 || point.ec > 2000)) return false;
+                    if (ecFilter === 'very-high' && point.ec <= 2000) return false;
+                }
+
+                // Fluoride filter
+                if (fluorideFilter !== 'all') {
+                    if (fluorideFilter === 'safe' && point.fluoride > 1.5) return false;
+                    if (fluorideFilter === 'moderate' && (point.fluoride <= 1.5 || point.fluoride > 2.5)) return false;
+                    if (fluorideFilter === 'high' && point.fluoride <= 2.5) return false;
+                }
+
+                // Subcounty filter
+                if (subcountyFilter !== 'all' && point.admin_2 !== subcountyFilter) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            QualityState.currentPage = 1;
+            processQualityData();
+            updateQualityStatistics();
+            updateQualityUI();
+
+            showNotification(`Filtered to ${QualityState.filteredPoints.length} water quality points`, 'success');
+        }
+
+        // Reset quality filters
+        function resetQualityFilters() {
+            document.getElementById('quality-filter').value = 'all';
+            document.getElementById('ec-filter').value = 'all';
+            document.getElementById('fluoride-filter').value = 'all';
+            document.getElementById('subcounty-filter').value = 'all';
+
+            QualityState.filteredPoints = [...QualityState.waterPoints];
+            QualityState.currentPage = 1;
+
+            processQualityData();
+            updateQualityStatistics();
+            updateQualityUI();
+
+            showNotification('Quality filters reset', 'info');
+        }
+
+        // Refresh quality data
+        function refreshQualityData() {
+            showLoading('Refreshing water quality data...');
+            setTimeout(() => {
+                processQualityData();
+                updateQualityStatistics();
+                updateQualityUI();
+                hideLoading();
+                showNotification('Water quality data refreshed successfully', 'success');
+            }, 1000);
+        }
+
+        // Switch chart type
+        function switchQualityChartType(chartId, chartType) {
+            if (QualityState.charts[chartId]) {
+                QualityState.charts[chartId].config.type = chartType;
+                QualityState.charts[chartId].update();
+                showNotification(`Switched to ${chartType} chart`, 'info');
+            }
+        }
+
+        // Export quality report
+        function exportQualityReport() {
+            showNotification('Generating comprehensive water quality report...', 'info');
+
+            const stats = QualityState.qualityStats;
+            const date = new Date().toLocaleString();
+
+            const report = `
+GARISSA COUNTY WATER QUALITY ANALYSIS REPORT
+=============================================
+Generated: ${date}
+
+SUMMARY STATISTICS
+------------------
+Total Water Points Analyzed: ${stats.totalPoints}
+Good Quality Points: ${stats.qualityCounts.good} (${stats.totalPoints > 0 ? ((stats.qualityCounts.good / stats.totalPoints) * 100).toFixed(1) : 0}%)
+Moderate Quality Points: ${stats.qualityCounts.moderate} (${stats.totalPoints > 0 ? ((stats.qualityCounts.moderate / stats.totalPoints) * 100).toFixed(1) : 0}%)
+Poor Quality Points: ${stats.qualityCounts.poor} (${stats.totalPoints > 0 ? ((stats.qualityCounts.poor / stats.totalPoints) * 100).toFixed(1) : 0}%)
+Unknown Quality: ${stats.qualityCounts.unknown} (${stats.totalPoints > 0 ? ((stats.qualityCounts.unknown / stats.totalPoints) * 100).toFixed(1) : 0}%)
+
+PARAMETER ANALYSIS
+------------------
+Electrical Conductivity (EC):
+- WHO Standard: ≤ ${QualityConfig.qualityParameters.ec.who} μS/cm
+- KEBS Standard: ≤ ${QualityConfig.qualityParameters.ec.kebs} μS/cm
+- Average in Garissa: ${stats.parameterStats.ec.avg.toFixed(0)} μS/cm
+- WHO Compliance: ${stats.parameterStats.ec.count > 0 ? ((stats.parameterStats.ec.whoCompliance / stats.parameterStats.ec.count) * 100).toFixed(1) : 0}%
+- KEBS Compliance: ${stats.parameterStats.ec.count > 0 ? ((stats.parameterStats.ec.kebsCompliance / stats.parameterStats.ec.count) * 100).toFixed(1) : 0}%
+- Distribution:
+  * ≤ 1000 μS/cm: ${stats.ecDistribution.low} points
+  * 1001-1500 μS/cm: ${stats.ecDistribution.moderate} points
+  * 1501-2000 μS/cm: ${stats.ecDistribution.high} points
+  * > 2000 μS/cm: ${stats.ecDistribution.veryHigh} points
+
+Total Dissolved Solids (TDS):
+- WHO Standard: ≤ ${QualityConfig.qualityParameters.tds.who} mg/L
+- KEBS Standard: ≤ ${QualityConfig.qualityParameters.tds.kebs} mg/L
+- Average in Garissa: ${stats.parameterStats.tds.avg.toFixed(0)} mg/L
+- WHO Compliance: ${stats.parameterStats.tds.count > 0 ? ((stats.parameterStats.tds.whoCompliance / stats.parameterStats.tds.count) * 100).toFixed(1) : 0}%
+
+Chloride:
+- WHO Standard: ≤ ${QualityConfig.qualityParameters.chloride.who} mg/L
+- KEBS Standard: ≤ ${QualityConfig.qualityParameters.chloride.kebs} mg/L
+- Average in Garissa: ${stats.parameterStats.chloride.avg.toFixed(0)} mg/L
+- WHO Compliance: ${stats.parameterStats.chloride.count > 0 ? ((stats.parameterStats.chloride.whoCompliance / stats.parameterStats.chloride.count) * 100).toFixed(1) : 0}%
+
+Fluoride:
+- WHO Standard: ≤ ${QualityConfig.qualityParameters.fluoride.who} mg/L
+- KEBS Standard: ≤ ${QualityConfig.qualityParameters.fluoride.kebs} mg/L
+- Average in Garissa: ${stats.parameterStats.fluoride.avg.toFixed(2)} mg/L
+- WHO Compliance: ${stats.parameterStats.fluoride.count > 0 ? ((stats.parameterStats.fluoride.whoCompliance / stats.parameterStats.fluoride.count) * 100).toFixed(1) : 0}%
+- Distribution:
+  * ≤ 0.5 mg/L: ${stats.fluorideDistribution.low} points
+  * 0.6-1.5 mg/L: ${stats.fluorideDistribution.moderate} points
+  * 1.6-2.5 mg/L: ${stats.fluorideDistribution.high} points
+  * > 2.5 mg/L: ${stats.fluorideDistribution.veryHigh} points
+
+RECOMMENDATIONS:
+${getQualityRecommendations(stats)}
+
+DATA SOURCES:
+- Acacia Water Data
+- Merti Database 2016
+- Water Quality Laboratory Tests
+
+This report was generated by the Garissa County Water Quality Analysis System.
+            `;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `garissa_water_quality_report_${new Date().toISOString().slice(0, 10)}.txt`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            setTimeout(() => {
+                showNotification('Water quality report generated and downloaded', 'success');
+            }, 1500);
+        }
+
+        // Get quality recommendations
+        function getQualityRecommendations(stats) {
+            let recommendations = '';
+
+            if (stats.ecDistribution.veryHigh > 0) {
+                recommendations += `- ${stats.ecDistribution.veryHigh} water points have EC > 2000 μS/cm and may require treatment for salinity\n`;
+            }
+
+            const highFluoride = stats.fluorideDistribution.high + stats.fluorideDistribution.veryHigh;
+            if (highFluoride > 0) {
+                recommendations += `- ${highFluoride} water points have fluoride > 1.5 mg/L and may require defluoridation treatment\n`;
+            }
+
+            const poorQualityPercentage = (stats.qualityCounts.poor / stats.totalPoints) * 100;
+            if (poorQualityPercentage > 30) {
+                recommendations += `- High proportion (${poorQualityPercentage.toFixed(1)}%) of poor quality water points indicates need for comprehensive water treatment strategy\n`;
+            }
+
+            const dataCompleteness = ((stats.totalPoints - stats.qualityCounts.unknown) / stats.totalPoints) * 100;
+            if (dataCompleteness < 70) {
+                recommendations += `- Only ${dataCompleteness.toFixed(1)}% of water points have quality data. Recommend expanding water quality monitoring program\n`;
+            }
+
+            if (!recommendations) {
+                recommendations = '- Overall water quality is satisfactory. Continue regular monitoring and maintenance.\n';
+            }
+
+            return recommendations;
+        }
+
+        // Export quality data to CSV
+        function exportQualityCSV() {
+            let csv = 'Water Point,Location,EC (μS/cm),TDS (mg/L),Chloride (mg/L),Fluoride (mg/L),Salinity,Overall Quality\n';
+
+            QualityState.filteredPoints.forEach(point => {
+                const qualityText = point.overall_quality.charAt(0).toUpperCase() + point.overall_quality.slice(1);
+                csv += `"${point.name || ''}","${point.admin_2 || point.admin_1 || ''}",${point.ec.toFixed(0)},${point.tds.toFixed(0)},${point.chloride.toFixed(0)},${point.fluoride.toFixed(2)},"${point.salinity || ''}","${qualityText}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `garissa_water_quality_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('Water quality data exported to CSV', 'success');
+        }
+
+        // Show loading overlay
+        function showLoading(message) {
+            const loadingOverlay = document.getElementById('quality-map-loading');
+            const detailedLoadingOverlay = document.getElementById('detailed-map-loading');
+            const loadingText = loadingOverlay?.querySelector('div:nth-child(2)');
+
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'flex';
+                if (loadingText && message) {
+                    loadingText.textContent = message;
+                }
+            }
+            if (detailedLoadingOverlay) {
+                detailedLoadingOverlay.style.display = 'flex';
+            }
+
+            QualityState.isLoading = true;
+        }
+
+        // Hide loading overlay
+        function hideLoading() {
+            const loadingOverlay = document.getElementById('quality-map-loading');
+            const detailedLoadingOverlay = document.getElementById('detailed-map-loading');
+
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'none';
+            }
+            if (detailedLoadingOverlay) {
+                detailedLoadingOverlay.style.display = 'none';
+            }
+
+            QualityState.isLoading = false;
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        // Global functions
+        window.showQualityPointOnMap = function (lat, lng) {
+            if (QualityState.map) {
+                QualityState.map.setView([lat, lng], 14);
+                QualityState.detailedMap.setView([lat, lng], 14);
+                showNotification('Centered on selected water quality point', 'info');
+            }
+        };
+
+        window.showQualityDetails = function () {
+            showNotification('Detailed water quality analysis coming soon!', 'info');
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suitability Mapping | Garissa County Groundwater</title>
+
+    <!-- External CSS Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <!-- Internal Styles -->
+    <style>
+        /* GARISSA COUNTY THEME - Consistent with index.html */
+        :root {
+            --primary: #1e6b52;
+            --primary-light: #2a8c6c;
+            --secondary: #d4a017;
+            --accent: #e67e22;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --info: #3498db;
+            --dark-blue: #2c3e50;
+            --light-blue: #85c1e9;
+            --dark: #1a252f;
+            --light: #f8f9fa;
+            --sand: #f7dc6f;
+            --earth: #8b4513;
+            --water: #5dade2;
+
+            /* Typography */
+            --font-xs: 0.625rem;
+            --font-sm: 0.75rem;
+            --font-base: 0.875rem;
+            --font-md: 0.9375rem;
+            --font-lg: 1rem;
+            --font-xl: 1.125rem;
+            --font-2xl: 1.25rem;
+            --font-3xl: 1.5rem;
+            --font-4xl: 1.75rem;
+
+            /* Spacing */
+            --space-0: 0rem;
+            --space-1: 0.125rem;
+            --space-2: 0.25rem;
+            --space-3: 0.375rem;
+            --space-4: 0.5rem;
+            --space-5: 0.625rem;
+            --space-6: 0.75rem;
+            --space-7: 0.875rem;
+            --space-8: 1rem;
+            --space-9: 1.25rem;
+            --space-10: 1.5rem;
+
+            /* Design Elements */
+            --radius-sm: 0.25rem;
+            --radius: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: var(--font-base);
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            overflow-x: hidden;
+        }
+
+        /* Dashboard Container */
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary) 0%, #1a4d3e 100%);
+            color: white;
+            padding: var(--space-8);
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            margin-bottom: var(--space-10);
+            padding-bottom: var(--space-6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-xl);
+            color: var(--primary);
+        }
+
+        .sidebar-header-content h1 {
+            font-size: var(--font-lg);
+            font-weight: 700;
+            color: white;
+            margin-bottom: var(--space-1);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            margin-bottom: var(--space-10);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: var(--space-8);
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--accent);
+        }
+
+        .page-title-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: var(--font-xl);
+        }
+
+        /* Suitability Statistics Bar */
+        .suitability-stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .suitability-stat-item {
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--accent);
+            transition: transform 0.3s ease;
+        }
+
+        .suitability-stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .suitability-stat-value {
+            font-size: var(--font-2xl);
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: var(--space-1);
+        }
+
+        /* Enhanced Criteria Controls */
+        .criteria-controls-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            margin-bottom: var(--space-6);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            box-shadow: var(--shadow);
+        }
+
+        .criteria-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .criteria-label {
+            font-size: var(--font-sm);
+            color: #666;
+            margin-bottom: var(--space-2);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .criteria-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e9ecef;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .criteria-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: var(--shadow);
+        }
+
+        .criteria-value-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: var(--space-2);
+            font-size: var(--font-sm);
+        }
+
+        .criteria-actions {
+            display: flex;
+            gap: var(--space-2);
+            align-items: flex-end;
+        }
+
+        /* Suitability Map Container */
+        .suitability-map-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            height: 500px;
+            position: relative;
+            margin-bottom: var(--space-6);
+        }
+
+        #suitability-map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            border-radius: var(--radius-lg);
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f0f0f0;
+            border-top: 5px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-4);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: var(--space-4) var(--space-6);
+            border-radius: var(--radius);
+            color: white;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        .notification.info {
+            background: var(--info);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: var(--radius);
+            padding: var(--space-2);
+            margin-bottom: var(--space-6);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab {
+            flex: 1;
+            padding: var(--space-4);
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Suitability Cards */
+        .suitability-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .suitability-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--accent);
+        }
+
+        .suitability-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Charts */
+        .suitability-charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .suitability-chart-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+        }
+
+        .suitability-chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Data Table */
+        .suitability-table-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow-lg);
+            overflow-x: auto;
+        }
+
+        .suitability-data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .suitability-data-table th {
+            background: var(--accent);
+            color: white;
+            padding: var(--space-4);
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        .suitability-data-table td {
+            padding: var(--space-4);
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .suitability-data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: var(--space-3) var(--space-6);
+            border-radius: var(--radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background: #d35400;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-sm {
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--font-sm);
+        }
+
+        /* Suitability Indicators */
+        .suitability-indicator {
+            display: inline-block;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-sm);
+            font-size: var(--font-sm);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .suitability-high {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .suitability-moderate {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .suitability-low {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .suitability-not-suitable {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        /* Legend */
+        .suitability-legend {
+            position: absolute;
+            bottom: 16px;
+            right: 10px;
+            background: #ffffff;
+            padding: 10px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            z-index: 1000;
+            max-width: 210px;
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-2);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        /* Map Controls */
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+
+        .map-control-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            color: var(--dark);
+        }
+
+        .map-control-btn:hover {
+            background: var(--accent);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 250px;
+            }
+
+            .main-content {
+                margin-left: 250px;
+                width: calc(100% - 250px);
+            }
+
+            .criteria-controls-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .suitability-map-container {
+                height: 400px;
+            }
+
+            .criteria-controls-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .suitability-stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .suitability-charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .top-bar {
+                flex-direction: column;
+                gap: var(--space-4);
+            }
+
+            .suitability-stats-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+
+        /* Popup Styles */
+        .suitability-popup {
+            min-width: 250px;
+        }
+
+        .suitability-popup h4 {
+            color: var(--accent);
+            margin-bottom: var(--space-3);
+            padding-bottom: var(--space-2);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .suitability-popup .details {
+            display: grid;
+            gap: var(--space-2);
+        }
+
+        .suitability-popup .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .suitability-popup .detail-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .suitability-popup .detail-value {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        /* Methodology Cards */
+        .methodology-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .methodology-card {
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s ease;
+        }
+
+        .methodology-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-header-icon">
+                    <i class="fas fa-water"></i>
+                </div>
+                <div class="sidebar-header-content">
+                    <h1>Garissa Water Resources</h1>
+                    <p style="font-size: var(--font-sm); opacity: 0.9;">Suitability Mapping Dashboard</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard Overview</span>
+                </a>
+                <a href="water-points.html" class="nav-item" data-page="water-points">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Water Points Analysis</span>
+                </a>
+                <a href="borehole-planning.html" class="nav-item" data-page="borehole-planning">
+                    <i class="fas fa-hard-hat"></i>
+                    <span>Borehole Planning</span>
+                </a>
+                <a href="water-quality.html" class="nav-item" data-page="water-quality">
+                    <i class="fas fa-flask"></i>
+                    <span>Water Quality</span>
+                </a>
+                <a href="cost-analysis.html" class="nav-item" data-page="cost-analysis">
+                    <i class="fas fa-calculator"></i>
+                    <span>Cost Analysis</span>
+                </a>
+                <a href="suitability.html" class="nav-item active" data-page="suitability">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Suitability Mapping</span>
+                </a>
+            </nav>
+
+            <div style="margin-top: auto; padding-top: var(--space-8); border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);">
+                    <i class="fas fa-database" style="color: var(--secondary);"></i>
+                    <span style="font-size: var(--font-sm);">Data Sources:</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Acacia Water Data</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Merti Database 2016</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Garissa County GIS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: var(--space-6);">
+                    <div class="page-title-icon">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <h2 style="color: var(--primary); margin-bottom: var(--space-1);">
+                            Garissa County Groundwater Suitability Mapping
+                        </h2>
+                        <p style="color: #666;">
+                            Multi-criteria decision analysis for identifying optimal locations for new borehole
+                            development
+                        </p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-4);">
+                    <button class="btn btn-accent" id="calculate-suitability">
+                        <i class="fas fa-calculator"></i>
+                        Calculate Suitability
+                    </button>
+                    <button class="btn btn-primary" id="export-suitability">
+                        <i class="fas fa-download"></i>
+                        Export Analysis
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suitability Statistics Bar -->
+            <div class="suitability-stats-bar">
+                <div class="suitability-stat-item">
+                    <div class="suitability-stat-value" id="total-points-analyzed">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Points Analyzed</div>
+                </div>
+                <div class="suitability-stat-item">
+                    <div class="suitability-stat-value" id="high-suitability-count">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Highly Suitable</div>
+                </div>
+                <div class="suitability-stat-item">
+                    <div class="suitability-stat-value" id="avg-suitability-score">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Average Score</div>
+                </div>
+                <div class="suitability-stat-item">
+                    <div class="suitability-stat-value" id="coverage-area">0 km²</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Suitable Area</div>
+                </div>
+                <div class="suitability-stat-item">
+                    <div class="suitability-stat-value" id="optimal-locations">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Optimal Locations</div>
+                </div>
+                <div class="suitability-stat-item">
+                    <div class="suitability-stat-value" id="priority-zones">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Priority Zones</div>
+                </div>
+            </div>
+
+            <!-- Enhanced Criteria Controls Bar -->
+            <div class="criteria-controls-bar">
+                <div class="criteria-group">
+                    <label class="criteria-label">
+                        <i class="fas fa-tint"></i>
+                        Water Yield Weight
+                    </label>
+                    <input type="range" class="criteria-slider" id="yield-weight" min="0" max="40" value="25">
+                    <div class="criteria-value-display">
+                        <span>0%</span>
+                        <span id="yield-weight-value" style="font-weight: 600; color: var(--accent);">25%</span>
+                        <span>40%</span>
+                    </div>
+                </div>
+
+                <div class="criteria-group">
+                    <label class="criteria-label">
+                        <i class="fas fa-flask"></i>
+                        Water Quality Weight
+                    </label>
+                    <input type="range" class="criteria-slider" id="quality-weight" min="0" max="40" value="20">
+                    <div class="criteria-value-display">
+                        <span>0%</span>
+                        <span id="quality-weight-value" style="font-weight: 600; color: var(--accent);">20%</span>
+                        <span>40%</span>
+                    </div>
+                </div>
+
+                <div class="criteria-group">
+                    <label class="criteria-label">
+                        <i class="fas fa-ruler-vertical"></i>
+                        Depth Weight
+                    </label>
+                    <input type="range" class="criteria-slider" id="depth-weight" min="0" max="40" value="20">
+                    <div class="criteria-value-display">
+                        <span>0%</span>
+                        <span id="depth-weight-value" style="font-weight: 600; color: var(--accent);">20%</span>
+                        <span>40%</span>
+                    </div>
+                </div>
+
+                <div class="criteria-actions">
+                    <button class="btn btn-accent btn-sm" id="apply-criteria">
+                        <i class="fas fa-check"></i> Apply
+                    </button>
+                    <button class="btn btn-sm" id="reset-criteria" style="background: #f8f9fa;">
+                        <i class="fas fa-redo"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suitability Content -->
+            <div id="suitability-content">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" data-tab="mapping">
+                        <i class="fas fa-map"></i> Suitability Mapping
+                    </div>
+                    <div class="tab" data-tab="analysis">
+                        <i class="fas fa-chart-bar"></i> Detailed Analysis
+                    </div>
+                    <div class="tab" data-tab="methodology">
+                        <i class="fas fa-clipboard-list"></i> Methodology
+                    </div>
+                    <div class="tab" data-tab="recommendations">
+                        <i class="fas fa-lightbulb"></i> Recommendations
+                    </div>
+                </div>
+
+                <!-- Mapping Tab -->
+                <div id="mapping-tab" class="tab-content active">
+                    <!-- Suitability Map -->
+                    <div class="suitability-map-container">
+                        <div id="suitability-map"></div>
+                        <div class="loading-overlay" id="map-loading">
+                            <div class="loading-spinner"></div>
+                            <div style="color: var(--accent); font-weight: 500;">Loading suitability analysis data...
+                            </div>
+                        </div>
+
+                        <!-- Map Controls -->
+                        <div class="map-controls">
+                            <button class="map-control-btn" id="reset-view" title="Reset View">
+                                <i class="fas fa-globe-africa"></i>
+                            </button>
+                            <button class="map-control-btn" id="locate-optimal" title="Locate Optimal Areas">
+                                <i class="fas fa-star"></i>
+                            </button>
+                            <button class="map-control-btn" id="fullscreen" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                            <button class="map-control-btn" id="measure-area" title="Measure Area">
+                                <i class="fas fa-ruler-combined"></i>
+                            </button>
+                        </div>
+
+                        <!-- Legend -->
+                        <div class="suitability-legend">
+                            <div style="font-weight:600; margin-bottom:8px; color:var(--accent); font-size:13.5px;">
+                                <i class="fas fa-legend"></i> Suitability Legend
+                            </div>
+                            <div id="legend-content">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Criteria Controls -->
+                    <div
+                        style="background: white; border-radius: var(--radius-lg); padding: var(--space-4); margin-top: var(--space-6); box-shadow: var(--shadow);">
+                        <h4 style="color: var(--accent); margin-bottom: var(--space-4);">
+                            <i class="fas fa-sliders-h"></i> Additional Criteria
+                        </h4>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
+                            <div>
+                                <label
+                                    style="display: block; margin-bottom: var(--space-2); font-size: var(--font-sm); color: #666;">
+                                    <i class="fas fa-road"></i> Distance to Roads
+                                </label>
+                                <input type="range" class="criteria-slider" id="road-distance-weight" min="0" max="20"
+                                    value="10">
+                                <div
+                                    style="display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666; margin-top: var(--space-2);">
+                                    <span>0%</span>
+                                    <span id="road-distance-value" style="font-weight: 600;">10%</span>
+                                    <span>20%</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label
+                                    style="display: block; margin-bottom: var(--space-2); font-size: var(--font-sm); color: #666;">
+                                    <i class="fas fa-users"></i> Population Density
+                                </label>
+                                <input type="range" class="criteria-slider" id="population-weight" min="0" max="20"
+                                    value="10">
+                                <div
+                                    style="display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666; margin-top: var(--space-2);">
+                                    <span>0%</span>
+                                    <span id="population-value" style="font-weight: 600;">10%</span>
+                                    <span>20%</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label
+                                    style="display: block; margin-bottom: var(--space-2); font-size: var(--font-sm); color: #666;">
+                                    <i class="fas fa-tree"></i> Environmental Sensitivity
+                                </label>
+                                <input type="range" class="criteria-slider" id="environment-weight" min="0" max="20"
+                                    value="5">
+                                <div
+                                    style="display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666; margin-top: var(--space-2);">
+                                    <span>0%</span>
+                                    <span id="environment-value" style="font-weight: 600;">5%</span>
+                                    <span>20%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Tab -->
+                <div id="analysis-tab" class="tab-content" style="display: none;">
+                    <!-- Suitability Cards -->
+                    <div class="suitability-cards">
+                        <div class="suitability-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--success); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--success); margin-bottom: var(--space-1);">
+                                        Highly Suitable Areas
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Areas with optimal conditions for borehole development
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="high-suitability-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="suitability-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--warning); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--warning); margin-bottom: var(--space-1);">
+                                        Moderate Suitability
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Areas requiring additional investigation or improvements
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="moderate-suitability-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="suitability-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--danger); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-times-circle"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--danger); margin-bottom: var(--space-1);">
+                                        Low Suitability Areas
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Areas with significant constraints for borehole development
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="low-suitability-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="suitability-charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="suitability-chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--accent);">Suitability Distribution</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="pie" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="doughnut" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="suitability-chart-container">
+                                <canvas id="suitability-distribution-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="suitability-chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--accent);">Criteria Contribution</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="bar" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="radar" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-radar"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="suitability-chart-container">
+                                <canvas id="criteria-contribution-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Methodology Tab -->
+                <div id="methodology-tab" class="tab-content" style="display: none;">
+                    <div class="suitability-chart-card">
+                        <h4 style="color: var(--accent); margin-bottom: var(--space-4);">
+                            <i class="fas fa-clipboard-list"></i> Multi-Criteria Decision Analysis (MCDA) Methodology
+                        </h4>
+
+                        <div class="methodology-cards" style="margin-bottom: var(--space-6);">
+                            <div class="methodology-card">
+                                <div style="font-weight: 600; color: var(--primary); margin-bottom: var(--space-2);">
+                                    <i class="fas fa-balance-scale"></i> Weighted Sum Model
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">
+                                    Criteria are weighted based on importance and combined using additive aggregation
+                                </div>
+                            </div>
+
+                            <div class="methodology-card">
+                                <div style="font-weight: 600; color: var(--primary); margin-bottom: var(--space-2);">
+                                    <i class="fas fa-ruler"></i> Normalization
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">
+                                    All criteria values are normalized to a 0-100 scale for comparability
+                                </div>
+                            </div>
+
+                            <div class="methodology-card">
+                                <div style="font-weight: 600; color: var(--primary); margin-bottom: var(--space-2);">
+                                    <i class="fas fa-layer-group"></i> GIS Integration
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">
+                                    Spatial analysis combined with attribute data for comprehensive assessment
+                                </div>
+                            </div>
+
+                            <div class="methodology-card">
+                                <div style="font-weight: 600; color: var(--primary); margin-bottom: var(--space-2);">
+                                    <i class="fas fa-check-double"></i> Validation
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">
+                                    Results validated against existing successful borehole locations
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="overflow-x: auto; margin-bottom: var(--space-6);">
+                            <table class="suitability-data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Criterion</th>
+                                        <th>Description</th>
+                                        <th>Measurement</th>
+                                        <th>Weight Range</th>
+                                        <th>Optimal Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Water Yield</strong></td>
+                                        <td>Potential water production capacity</td>
+                                        <td>m³/hour</td>
+                                        <td>20-40%</td>
+                                        <td>> 20 m³/hr</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Water Quality</strong></td>
+                                        <td>Electrical conductivity and chemical composition</td>
+                                        <td>μS/cm</td>
+                                        <td>15-30%</td>
+                                        <td>
+                                            < 1000 μS/cm</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Depth</strong></td>
+                                        <td>Depth to groundwater table</td>
+                                        <td>Meters</td>
+                                        <td>15-30%</td>
+                                        <td>
+                                            < 100 m</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Distance to Roads</strong></td>
+                                        <td>Accessibility for construction and maintenance</td>
+                                        <td>Kilometers</td>
+                                        <td>5-20%</td>
+                                        <td>
+                                            < 5 km</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Population Density</strong></td>
+                                        <td>Demand and service population</td>
+                                        <td>People/km²</td>
+                                        <td>5-20%</td>
+                                        <td>High density</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Environmental Sensitivity</strong></td>
+                                        <td>Ecological and environmental constraints</td>
+                                        <td>Index (0-10)</td>
+                                        <td>0-10%</td>
+                                        <td>Low sensitivity</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommendations Tab -->
+                <div id="recommendations-tab" class="tab-content" style="display: none;">
+                    <div class="suitability-charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="suitability-chart-card">
+                            <h4 style="color: var(--accent); margin-bottom: var(--space-4);">
+                                <i class="fas fa-lightbulb"></i> Priority Development Areas
+                            </h4>
+                            <div id="priority-areas-list">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="suitability-chart-card">
+                            <h4 style="color: var(--accent); margin-bottom: var(--space-4);">
+                                <i class="fas fa-calendar-alt"></i> Implementation Timeline
+                            </h4>
+                            <div class="suitability-chart-container">
+                                <canvas id="timeline-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="suitability-chart-card">
+                        <h4 style="color: var(--accent); margin-bottom: var(--space-4);">
+                            <i class="fas fa-tasks"></i> Action Plan Recommendations
+                        </h4>
+                        <div id="action-plan-recommendations">
+                            <!-- Will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suitability Data Table -->
+                <div class="suitability-table-container">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
+                        <h4 style="color: var(--accent);">
+                            <i class="fas fa-table"></i> Suitability Analysis Results
+                        </h4>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <button class="btn btn-accent btn-sm" id="export-suitability-csv">
+                                <i class="fas fa-download"></i> Export CSV
+                            </button>
+                            <button class="btn btn-sm" style="background: #f8f9fa;" onclick="showSuitabilityDetails()">
+                                <i class="fas fa-info-circle"></i> Show Details
+                            </button>
+                        </div>
+                    </div>
+                    <table class="suitability-data-table" id="suitability-data-table">
+                        <thead>
+                            <tr>
+                                <th>Water Point</th>
+                                <th>Location</th>
+                                <th>Yield (m³/hr)</th>
+                                <th>Depth (m)</th>
+                                <th>EC (μS/cm)</th>
+                                <th>Status</th>
+                                <th>Suitability Score</th>
+                                <th>Suitability Level</th>
+                                <th>Priority</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="suitability-table-body">
+                            <!-- Will be populated dynamically -->
+                        </tbody>
+                    </table>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4);">
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            Showing <span id="suitability-table-start">1</span>-<span
+                                id="suitability-table-end">10</span> of <span id="suitability-table-total">0</span>
+                            records
+                        </div>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <button class="btn btn-sm" id="prev-suitability-page" disabled style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <span style="padding: var(--space-2) var(--space-4); font-size: var(--font-sm);">Page
+                                <span id="current-suitability-page">1</span></span>
+                            <button class="btn btn-sm" id="next-suitability-page" disabled style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <!-- Suitability Analysis Script -->
+    <script>
+        // SUITABILITY MAPPING SYSTEM - ENHANCED VERSION
+
+        // Application Configuration
+        const SuitabilityConfig = {
+            mapCenter: [0.5, 39.5],
+            mapZoom: 8,
+            colors: {
+                high: '#27ae60',
+                moderate: '#f39c12',
+                low: '#e74c3c',
+                notSuitable: '#95a5a6'
+            },
+            criteriaWeights: {
+                yield: 25,
+                quality: 20,
+                depth: 20,
+                status: 15,
+                roadDistance: 10,
+                population: 10,
+                environment: 5
+            },
+            scoreRanges: {
+                high: { min: 70, max: 100 },
+                moderate: { min: 40, max: 69 },
+                low: { min: 20, max: 39 },
+                notSuitable: { min: 0, max: 19 }
+            }
+        };
+
+        // Application State
+        const SuitabilityState = {
+            waterPoints: [],
+            suitabilityResults: [],
+            map: null,
+            charts: {},
+            currentTab: 'mapping',
+            isLoading: true,
+            markerCluster: null,
+            currentPage: 1,
+            pageSize: 10,
+            analysisStats: {}
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                showLoading('Initializing Suitability Mapping System...');
+                initializeEventListeners();
+                await loadSuitabilityData();
+                initializeMap();
+                initializeCharts();
+                updateSliderValues();
+                hideLoading();
+                showNotification('Suitability mapping system loaded successfully!', 'success');
+            } catch (error) {
+                console.error('Failed to initialize suitability mapping application:', error);
+                showNotification('Error loading suitability analysis: ' + error.message, 'error');
+                hideLoading();
+            }
+        });
+
+        // Load suitability data
+        async function loadSuitabilityData() {
+            try {
+                const response = await fetch('Garisa_water_point.json');
+                if (!response.ok) {
+                    throw new Error(`Failed to load suitability data: ${response.status}`);
+                }
+
+                const dataset = await response.json();
+
+                if (dataset && dataset.features) {
+                    SuitabilityState.waterPoints = dataset.features.map(feature => {
+                        const attrs = feature.attributes || {};
+                        const geometry = feature.geometry || {};
+
+                        // Parse parameters with validation
+                        const yieldValue = parseFloat(attrs.yield) || 0;
+                        const depth = parseFloat(attrs.well_depth) || 0;
+                        const ecValue = parseFloat(attrs.ec) || 0;
+                        const status = attrs.operation_ || 'Unknown';
+
+                        return {
+                            fid: attrs.FID || 0,
+                            name: attrs.name || 'Unnamed Water Point',
+                            latitude: attrs.latitude || geometry.y || 0,
+                            longitude: attrs.longitude || geometry.x || 0,
+                            yield: yieldValue,
+                            depth: depth,
+                            ec: ecValue,
+                            status: status,
+                            admin_1: attrs.admin_1 || 'Garissa',
+                            admin_2: attrs.admin_2 || '',
+                            admin_3: attrs.admin_3 || attrs.ward || '',
+                            water_point_type: determineWaterPointType(attrs.name, depth),
+                            // Simulate additional criteria for MCDA
+                            roadDistance: 1 + Math.random() * 10, // km to nearest road
+                            populationDensity: 10 + Math.random() * 90, // people/km²
+                            environmentalSensitivity: Math.random() * 10 // 0-10 scale
+                        };
+                    });
+
+                    console.log(`Loaded ${SuitabilityState.waterPoints.length} water points for suitability analysis`);
+                } else {
+                    throw new Error('Invalid data format');
+                }
+            } catch (error) {
+                console.error('Error loading suitability data:', error);
+                createSampleSuitabilityData();
+                showNotification('Using sample data - real data not available', 'warning');
+            }
+        }
+
+        // Create sample suitability data for demonstration
+        function createSampleSuitabilityData() {
+            const sampleSubcounties = ['Dadaab', 'Fafi', 'Garissa Township', 'Balambala', 'Ijara', 'Lagdera'];
+
+            SuitabilityState.waterPoints = Array.from({ length: 100 }, (_, i) => {
+                const subcounty = sampleSubcounties[Math.floor(Math.random() * sampleSubcounties.length)];
+
+                const yieldValue = 5 + Math.random() * 45;
+                const depth = 30 + Math.random() * 170;
+                const ecValue = 200 + Math.random() * 2800;
+                const status = ['Operational', 'Non-operational', 'Temporarily non-operational'][Math.floor(Math.random() * 3)];
+
+                return {
+                    fid: i + 1,
+                    name: `Water Point ${i + 1}`,
+                    latitude: 0.1 + Math.random() * 1.5,
+                    longitude: 39.5 + Math.random() * 2,
+                    yield: yieldValue,
+                    depth: depth,
+                    ec: ecValue,
+                    status: status,
+                    admin_1: 'Garissa',
+                    admin_2: subcounty,
+                    admin_3: `Ward ${Math.floor(Math.random() * 5) + 1}`,
+                    water_point_type: 'Borehole',
+                    roadDistance: 1 + Math.random() * 10,
+                    populationDensity: 10 + Math.random() * 90,
+                    environmentalSensitivity: Math.random() * 10
+                };
+            });
+
+            console.log('Created sample data for suitability analysis');
+        }
+
+        // Determine water point type
+        function determineWaterPointType(name, depth) {
+            const nameStr = (name || '').toLowerCase();
+            const depthNum = parseFloat(depth) || 0;
+
+            if (nameStr.includes('bh') || nameStr.includes('borehole') || depthNum > 30) {
+                return 'Borehole';
+            } else if (nameStr.includes('shallow') || nameStr.includes('well') || depthNum <= 30) {
+                return 'Shallow Well';
+            } else if (nameStr.includes('spring')) {
+                return 'Spring';
+            } else {
+                return 'Water Point';
+            }
+        }
+
+        // Initialize map
+        function initializeMap() {
+            SuitabilityState.map = L.map('suitability-map', {
+                center: SuitabilityConfig.mapCenter,
+                zoom: SuitabilityConfig.mapZoom,
+                minZoom: 6,
+                maxZoom: 18,
+                zoomControl: false
+            });
+
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(SuitabilityState.map);
+
+            // Add zoom control
+            L.control.zoom({ position: 'topright' }).addTo(SuitabilityState.map);
+
+            // Add scale control
+            L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(SuitabilityState.map);
+
+            // Initialize marker cluster
+            SuitabilityState.markerCluster = L.markerClusterGroup({
+                maxClusterRadius: 50,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            SuitabilityState.map.addLayer(SuitabilityState.markerCluster);
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Suitability distribution chart
+            const distributionCtx = document.getElementById('suitability-distribution-chart');
+            if (distributionCtx) {
+                SuitabilityState.charts.distribution = new Chart(distributionCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Highly Suitable', 'Moderately Suitable', 'Low Suitability', 'Not Suitable'],
+                        datasets: [{
+                            data: [0, 0, 0, 0],
+                            backgroundColor: [
+                                SuitabilityConfig.colors.high,
+                                SuitabilityConfig.colors.moderate,
+                                SuitabilityConfig.colors.low,
+                                SuitabilityConfig.colors.notSuitable
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Criteria contribution chart
+            const criteriaCtx = document.getElementById('criteria-contribution-chart');
+            if (criteriaCtx) {
+                SuitabilityState.charts.criteria = new Chart(criteriaCtx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Water Yield', 'Water Quality', 'Depth', 'Status', 'Road Distance', 'Population', 'Environment'],
+                        datasets: [{
+                            label: 'Criteria Weights',
+                            data: [
+                                SuitabilityConfig.criteriaWeights.yield,
+                                SuitabilityConfig.criteriaWeights.quality,
+                                SuitabilityConfig.criteriaWeights.depth,
+                                SuitabilityConfig.criteriaWeights.status,
+                                SuitabilityConfig.criteriaWeights.roadDistance,
+                                SuitabilityConfig.criteriaWeights.population,
+                                SuitabilityConfig.criteriaWeights.environment
+                            ],
+                            backgroundColor: 'rgba(231, 126, 34, 0.2)',
+                            borderColor: 'rgba(231, 126, 34, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(231, 126, 34, 1)',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                angleLines: {
+                                    display: true
+                                },
+                                suggestedMin: 0,
+                                suggestedMax: 40,
+                                ticks: {
+                                    stepSize: 10,
+                                    callback: function (value) {
+                                        return value + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Timeline chart
+            const timelineCtx = document.getElementById('timeline-chart');
+            if (timelineCtx) {
+                SuitabilityState.charts.timeline = new Chart(timelineCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Phase 5'],
+                        datasets: [{
+                            label: 'Boreholes to Develop',
+                            data: [5, 8, 7, 5, 5],
+                            backgroundColor: [
+                                '#1e6b52',
+                                '#2a8c6c',
+                                '#d4a017',
+                                '#e67e22',
+                                '#3498db'
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Boreholes',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Implementation Phase',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Update slider values
+        function updateSliderValues() {
+            document.getElementById('yield-weight-value').textContent = SuitabilityConfig.criteriaWeights.yield + '%';
+            document.getElementById('quality-weight-value').textContent = SuitabilityConfig.criteriaWeights.quality + '%';
+            document.getElementById('depth-weight-value').textContent = SuitabilityConfig.criteriaWeights.depth + '%';
+            document.getElementById('road-distance-value').textContent = SuitabilityConfig.criteriaWeights.roadDistance + '%';
+            document.getElementById('population-value').textContent = SuitabilityConfig.criteriaWeights.population + '%';
+            document.getElementById('environment-value').textContent = SuitabilityConfig.criteriaWeights.environment + '%';
+
+            // Set slider positions
+            document.getElementById('yield-weight').value = SuitabilityConfig.criteriaWeights.yield;
+            document.getElementById('quality-weight').value = SuitabilityConfig.criteriaWeights.quality;
+            document.getElementById('depth-weight').value = SuitabilityConfig.criteriaWeights.depth;
+            document.getElementById('road-distance-weight').value = SuitabilityConfig.criteriaWeights.roadDistance;
+            document.getElementById('population-weight').value = SuitabilityConfig.criteriaWeights.population;
+            document.getElementById('environment-weight').value = SuitabilityConfig.criteriaWeights.environment;
+        }
+
+        // Calculate suitability scores
+        function calculateSuitability() {
+            showLoading('Calculating suitability scores...');
+
+            // Calculate min and max values for normalization
+            const yields = SuitabilityState.waterPoints.map(p => p.yield).filter(y => y > 0);
+            const depths = SuitabilityState.waterPoints.map(p => p.depth).filter(d => d > 0);
+            const ecs = SuitabilityState.waterPoints.map(p => p.ec).filter(e => e > 0);
+            const roadDistances = SuitabilityState.waterPoints.map(p => p.roadDistance);
+            const populationDensities = SuitabilityState.waterPoints.map(p => p.populationDensity);
+            const environmentalSensitivities = SuitabilityState.waterPoints.map(p => p.environmentalSensitivity);
+
+            const maxYield = Math.max(...yields) || 50;
+            const maxDepth = Math.max(...depths) || 200;
+            const maxEC = Math.max(...ecs) || 3000;
+            const maxRoadDistance = Math.max(...roadDistances) || 10;
+            const maxPopulationDensity = Math.max(...populationDensities) || 100;
+            const maxEnvironmentalSensitivity = Math.max(...environmentalSensitivities) || 10;
+
+            SuitabilityState.suitabilityResults = SuitabilityState.waterPoints.map(point => {
+                // Normalize each criterion (0-100)
+                const yieldScore = point.yield > 0 ? (point.yield / maxYield) * 100 : 0;
+
+                // For depth: lower depth is better, so invert the score
+                const depthScore = point.depth > 0 ? (1 - (point.depth / maxDepth)) * 100 : 50;
+
+                // For EC: lower EC is better, so invert the score
+                const ecScore = point.ec > 0 ? (1 - (point.ec / maxEC)) * 100 : 50;
+
+                // Status score: Operational = 100, Temporarily = 50, Non-operational = 0
+                let statusScore = 0;
+                if (point.status === 'Operational') statusScore = 100;
+                else if (point.status === 'Temporarily non-operational') statusScore = 50;
+                else statusScore = 0;
+
+                // Road distance: closer is better, so invert the score
+                const roadDistanceScore = (1 - (point.roadDistance / maxRoadDistance)) * 100;
+
+                // Population density: higher is better (more demand)
+                const populationScore = (point.populationDensity / maxPopulationDensity) * 100;
+
+                // Environmental sensitivity: lower is better, so invert the score
+                const environmentScore = (1 - (point.environmentalSensitivity / maxEnvironmentalSensitivity)) * 100;
+
+                // Weighted sum
+                const totalScore = (
+                    (yieldScore * SuitabilityConfig.criteriaWeights.yield / 100) +
+                    (ecScore * SuitabilityConfig.criteriaWeights.quality / 100) +
+                    (depthScore * SuitabilityConfig.criteriaWeights.depth / 100) +
+                    (statusScore * SuitabilityConfig.criteriaWeights.status / 100) +
+                    (roadDistanceScore * SuitabilityConfig.criteriaWeights.roadDistance / 100) +
+                    (populationScore * SuitabilityConfig.criteriaWeights.population / 100) +
+                    (environmentScore * SuitabilityConfig.criteriaWeights.environment / 100)
+                );
+
+                const suitabilityLevel = getSuitabilityLevel(totalScore);
+
+                return {
+                    ...point,
+                    scores: {
+                        yield: yieldScore,
+                        depth: depthScore,
+                        ec: ecScore,
+                        status: statusScore,
+                        roadDistance: roadDistanceScore,
+                        population: populationScore,
+                        environment: environmentScore,
+                        total: totalScore
+                    },
+                    suitabilityLevel: suitabilityLevel.level,
+                    suitabilityClass: suitabilityLevel.class,
+                    suitabilityColor: suitabilityLevel.color,
+                    priority: getPriorityLevel(totalScore, point)
+                };
+            });
+
+            // Sort by suitability score (descending)
+            SuitabilityState.suitabilityResults.sort((a, b) => b.scores.total - a.scores.total);
+
+            // Update statistics
+            calculateStatistics();
+
+            // Update UI
+            updateSuitabilityMap();
+            updateSuitabilityTable();
+            updateSuitabilityCharts();
+            updateSuitabilityAnalysis();
+            updateRecommendations();
+
+            hideLoading();
+            showNotification('Suitability analysis completed successfully!', 'success');
+        }
+
+        // Get suitability level
+        function getSuitabilityLevel(score) {
+            if (score >= SuitabilityConfig.scoreRanges.high.min) {
+                return {
+                    level: 'Highly Suitable',
+                    class: 'suitability-high',
+                    color: SuitabilityConfig.colors.high
+                };
+            } else if (score >= SuitabilityConfig.scoreRanges.moderate.min) {
+                return {
+                    level: 'Moderately Suitable',
+                    class: 'suitability-moderate',
+                    color: SuitabilityConfig.colors.moderate
+                };
+            } else if (score >= SuitabilityConfig.scoreRanges.low.min) {
+                return {
+                    level: 'Low Suitability',
+                    class: 'suitability-low',
+                    color: SuitabilityConfig.colors.low
+                };
+            } else {
+                return {
+                    level: 'Not Suitable',
+                    class: 'suitability-not-suitable',
+                    color: SuitabilityConfig.colors.notSuitable
+                };
+            }
+        }
+
+        // Get priority level
+        function getPriorityLevel(score, point) {
+            if (score >= 80) return 'Very High';
+            if (score >= 70) return 'High';
+            if (score >= 50) return 'Medium';
+            if (score >= 30) return 'Low';
+            return 'Very Low';
+        }
+
+        // Calculate statistics
+        function calculateStatistics() {
+            const stats = {
+                totalPoints: SuitabilityState.suitabilityResults.length,
+                highSuitability: 0,
+                moderateSuitability: 0,
+                lowSuitability: 0,
+                notSuitable: 0,
+                totalScore: 0,
+                avgScore: 0,
+                optimalLocations: 0,
+                priorityZones: 0,
+                coverageArea: 0
+            };
+
+            SuitabilityState.suitabilityResults.forEach(result => {
+                stats.totalScore += result.scores.total;
+
+                if (result.scores.total >= SuitabilityConfig.scoreRanges.high.min) {
+                    stats.highSuitability++;
+                    if (result.scores.total >= 80) stats.optimalLocations++;
+                    if (result.priority === 'Very High' || result.priority === 'High') stats.priorityZones++;
+                } else if (result.scores.total >= SuitabilityConfig.scoreRanges.moderate.min) {
+                    stats.moderateSuitability++;
+                } else if (result.scores.total >= SuitabilityConfig.scoreRanges.low.min) {
+                    stats.lowSuitability++;
+                } else {
+                    stats.notSuitable++;
+                }
+            });
+
+            if (stats.totalPoints > 0) {
+                stats.avgScore = stats.totalScore / stats.totalPoints;
+            }
+
+            // Estimate coverage area (simplified calculation)
+            stats.coverageArea = Math.round(stats.totalPoints * 5.6);
+
+            SuitabilityState.analysisStats = stats;
+        }
+
+        // Update suitability map
+        function updateSuitabilityMap() {
+            // Clear existing markers
+            if (SuitabilityState.markerCluster) {
+                SuitabilityState.markerCluster.clearLayers();
+            }
+
+            // Add new markers
+            SuitabilityState.suitabilityResults.forEach(point => {
+                if (point.latitude && point.longitude) {
+                    const lat = parseFloat(point.latitude);
+                    const lng = parseFloat(point.longitude);
+
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        const radius = Math.max(8, Math.min(15, (point.scores.total / 10)));
+
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: radius,
+                            fillColor: point.suitabilityColor,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+
+                        const popupContent = createSuitabilityPopup(point);
+                        marker.bindPopup(popupContent);
+
+                        marker.on('click', function () {
+                            SuitabilityState.map.setView([lat, lng], 14);
+                        });
+
+                        SuitabilityState.markerCluster.addLayer(marker);
+                    }
+                }
+            });
+
+            updateLegend();
+            updateStatisticsDisplay();
+        }
+
+        // Create suitability popup
+        function createSuitabilityPopup(point) {
+            return `
+                <div class="suitability-popup">
+                    <h4>${point.name}</h4>
+                    <div class="details">
+                        <div class="detail-item">
+                            <span class="detail-label">Suitability:</span>
+                            <span class="detail-value" style="color: ${point.suitabilityColor}">
+                                ${point.suitabilityLevel}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Total Score:</span>
+                            <span class="detail-value">${point.scores.total.toFixed(1)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Priority:</span>
+                            <span class="detail-value">${point.priority}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Yield Score:</span>
+                            <span class="detail-value">${point.scores.yield.toFixed(1)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Quality Score:</span>
+                            <span class="detail-value">${point.scores.ec.toFixed(1)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Depth Score:</span>
+                            <span class="detail-value">${point.scores.depth.toFixed(1)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Actual Yield:</span>
+                            <span class="detail-value">${point.yield} m³/hr</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Actual Depth:</span>
+                            <span class="detail-value">${point.depth} m</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Location:</span>
+                            <span class="detail-value">${point.admin_2 || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update legend
+        function updateLegend() {
+            const legendContent = document.getElementById('legend-content');
+            if (!legendContent) return;
+
+            legendContent.innerHTML = `
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${SuitabilityConfig.colors.high};"></div>
+                    <span>Highly Suitable (70-100)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${SuitabilityConfig.colors.moderate};"></div>
+                    <span>Moderately Suitable (40-69)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${SuitabilityConfig.colors.low};"></div>
+                    <span>Low Suitability (20-39)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${SuitabilityConfig.colors.notSuitable};"></div>
+                    <span>Not Suitable (0-19)</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 0.8em; color: #666; padding: 5px; background: #f8f9fa; border-radius: 3px;">
+                    <i class="fas fa-info-circle"></i> Marker size indicates suitability score
+                </div>
+            `;
+        }
+
+        // Update statistics display
+        function updateStatisticsDisplay() {
+            const stats = SuitabilityState.analysisStats;
+
+            document.getElementById('total-points-analyzed').textContent = stats.totalPoints;
+            document.getElementById('high-suitability-count').textContent = stats.highSuitability;
+            document.getElementById('avg-suitability-score').textContent = stats.avgScore.toFixed(1);
+            document.getElementById('coverage-area').textContent = stats.coverageArea + ' km²';
+            document.getElementById('optimal-locations').textContent = stats.optimalLocations;
+            document.getElementById('priority-zones').textContent = stats.priorityZones;
+        }
+
+        // Update suitability table
+        function updateSuitabilityTable() {
+            const tableBody = document.getElementById('suitability-table-body');
+            if (!tableBody) return;
+
+            tableBody.innerHTML = '';
+
+            const startIndex = (SuitabilityState.currentPage - 1) * SuitabilityState.pageSize;
+            const endIndex = Math.min(startIndex + SuitabilityState.pageSize, SuitabilityState.suitabilityResults.length);
+            const pageData = SuitabilityState.suitabilityResults.slice(startIndex, endIndex);
+
+            pageData.forEach((point, index) => {
+                const row = document.createElement('tr');
+
+                row.innerHTML = `
+                    <td><strong>${point.name}</strong></td>
+                    <td>${point.admin_2 || 'N/A'}</td>
+                    <td>${point.yield.toFixed(1)}</td>
+                    <td>${point.depth.toFixed(0)}</td>
+                    <td>${point.ec.toFixed(0)}</td>
+                    <td>${point.status}</td>
+                    <td style="font-weight: 600; color: ${point.suitabilityColor};">${point.scores.total.toFixed(1)}</td>
+                    <td>
+                        <span class="${point.suitabilityClass}">${point.suitabilityLevel}</span>
+                    </td>
+                    <td>
+                        <span style="font-weight: 600; color: ${getPriorityColor(point.priority)};">${point.priority}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm" onclick="showPointOnMap(${point.latitude}, ${point.longitude})" 
+                                style="background: #f8f9fa; padding: 2px 6px;">
+                            <i class="fas fa-map-marker-alt" style="font-size: 0.8em;"></i>
+                        </button>
+                    </td>
+                `;
+
+                tableBody.appendChild(row);
+            });
+
+            // Update table info
+            document.getElementById('suitability-table-start').textContent = startIndex + 1;
+            document.getElementById('suitability-table-end').textContent = endIndex;
+            document.getElementById('suitability-table-total').textContent = SuitabilityState.suitabilityResults.length;
+            document.getElementById('current-suitability-page').textContent = SuitabilityState.currentPage;
+
+            // Update pagination buttons
+            const prevButton = document.getElementById('prev-suitability-page');
+            const nextButton = document.getElementById('next-suitability-page');
+            prevButton.disabled = SuitabilityState.currentPage === 1;
+            nextButton.disabled = endIndex >= SuitabilityState.suitabilityResults.length;
+        }
+
+        // Get priority color
+        function getPriorityColor(priority) {
+            switch (priority) {
+                case 'Very High': return '#27ae60';
+                case 'High': return '#2ecc71';
+                case 'Medium': return '#f39c12';
+                case 'Low': return '#e74c3c';
+                case 'Very Low': return '#95a5a6';
+                default: return '#666';
+            }
+        }
+
+        // Update suitability charts
+        function updateSuitabilityCharts() {
+            const stats = SuitabilityState.analysisStats;
+
+            // Update distribution chart
+            if (SuitabilityState.charts.distribution) {
+                SuitabilityState.charts.distribution.data.datasets[0].data = [
+                    stats.highSuitability,
+                    stats.moderateSuitability,
+                    stats.lowSuitability,
+                    stats.notSuitable
+                ];
+                SuitabilityState.charts.distribution.update();
+            }
+
+            // Update criteria chart
+            if (SuitabilityState.charts.criteria) {
+                SuitabilityState.charts.criteria.data.datasets[0].data = [
+                    SuitabilityConfig.criteriaWeights.yield,
+                    SuitabilityConfig.criteriaWeights.quality,
+                    SuitabilityConfig.criteriaWeights.depth,
+                    SuitabilityConfig.criteriaWeights.status,
+                    SuitabilityConfig.criteriaWeights.roadDistance,
+                    SuitabilityConfig.criteriaWeights.population,
+                    SuitabilityConfig.criteriaWeights.environment
+                ];
+                SuitabilityState.charts.criteria.update();
+            }
+        }
+
+        // Update suitability analysis
+        function updateSuitabilityAnalysis() {
+            const stats = SuitabilityState.analysisStats;
+
+            // High suitability analysis
+            const highAnalysis = document.getElementById('high-suitability-analysis');
+            if (highAnalysis) {
+                const percentage = stats.totalPoints > 0 ? ((stats.highSuitability / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                highAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.highSuitability}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Points</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #1e6b52, #2a8c6c); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${percentage}%</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">of Total</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Optimal Locations:</span>
+                            <span style="font-weight: 600; color: var(--success);">${stats.optimalLocations}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg Score:</span>
+                            <span style="font-weight: 600; color: var(--success);">${stats.avgScore.toFixed(1)}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Moderate suitability analysis
+            const moderateAnalysis = document.getElementById('moderate-suitability-analysis');
+            if (moderateAnalysis) {
+                const percentage = stats.totalPoints > 0 ? ((stats.moderateSuitability / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                moderateAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #f39c12, #e67e22); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.moderateSuitability}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Points</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #d35400, #e67e22); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${percentage}%</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">of Total</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Further Investigation:</span>
+                            <span style="font-weight: 600; color: var(--warning);">Recommended</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">Potential Improvement:</span>
+                            <span style="font-weight: 600; color: var(--warning);">High</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Low suitability analysis
+            const lowAnalysis = document.getElementById('low-suitability-analysis');
+            if (lowAnalysis) {
+                const percentage = stats.totalPoints > 0 ? ((stats.lowSuitability / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                lowAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.lowSuitability}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Points</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #2c3e50, #34495e); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${percentage}%</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">of Total</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Major Constraints:</span>
+                            <span style="font-weight: 600; color: var(--danger);">Multiple</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">Development Risk:</span>
+                            <span style="font-weight: 600; color: var(--danger);">High</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Update recommendations
+        function updateRecommendations() {
+            const stats = SuitabilityState.analysisStats;
+
+            // Priority areas list
+            const priorityAreasDiv = document.getElementById('priority-areas-list');
+            if (priorityAreasDiv) {
+                const highPriority = SuitabilityState.suitabilityResults
+                    .filter(p => p.priority === 'Very High' || p.priority === 'High')
+                    .slice(0, 5);
+
+                let html = '<div style="display: flex; flex-direction: column; gap: var(--space-3);">';
+                highPriority.forEach((area, index) => {
+                    html += `
+                        <div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); background: #f8f9fa; border-radius: var(--radius);">
+                            <div style="width: 30px; height: 30px; background: ${area.suitabilityColor}; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600;">
+                                ${index + 1}
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="font-weight: 600; color: var(--primary);">${area.name}</div>
+                                <div style="font-size: var(--font-sm); color: #666;">${area.admin_2 || 'Garissa'}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-weight: 600; color: ${area.suitabilityColor};">${area.scores.total.toFixed(1)}</div>
+                                <div style="font-size: var(--font-xs); color: #666;">${area.priority}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                priorityAreasDiv.innerHTML = html;
+            }
+
+            // Action plan recommendations
+            const actionPlanDiv = document.getElementById('action-plan-recommendations');
+            if (actionPlanDiv) {
+                actionPlanDiv.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--space-4);">
+                        <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--success);">
+                            <div style="font-weight: 600; color: var(--success); margin-bottom: var(--space-2);">
+                                <i class="fas fa-star"></i> Immediate Development
+                            </div>
+                            <div style="font-size: var(--font-sm); color: #666;">
+                                ${stats.optimalLocations} locations identified for immediate borehole development. Highest priority areas with optimal conditions.
+                            </div>
+                        </div>
+                        
+                        <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--warning);">
+                            <div style="font-weight: 600; color: var(--warning); margin-bottom: var(--space-2);">
+                                <i class="fas fa-search"></i> Detailed Investigation
+                            </div>
+                            <div style="font-size: var(--font-sm); color: #666;">
+                                ${stats.moderateSuitability} areas require geophysical surveys and detailed hydrogeological investigation before development.
+                            </div>
+                        </div>
+                        
+                        <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--info);">
+                            <div style="font-weight: 600; color: var(--info); margin-bottom: var(--space-2);">
+                                <i class="fas fa-tools"></i> Mitigation Measures
+                            </div>
+                            <div style="font-size: var(--font-sm); color: #666;">
+                                ${stats.lowSuitability} areas may be developed with appropriate mitigation measures for identified constraints.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: var(--space-6); padding: var(--space-4); background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-radius: var(--radius);">
+                        <div style="font-weight: 600; color: var(--primary); margin-bottom: var(--space-3);">
+                            <i class="fas fa-list-check"></i> Implementation Strategy:
+                        </div>
+                        <ol style="margin-left: var(--space-6); color: #666; font-size: var(--font-sm);">
+                            <li>Phase 1 (Months 1-6): Develop ${Math.min(5, stats.optimalLocations)} highest priority boreholes</li>
+                            <li>Phase 2 (Months 7-12): Conduct detailed investigations in moderate suitability areas</li>
+                            <li>Phase 3 (Months 13-24): Develop remaining high priority locations</li>
+                            <li>Phase 4 (Months 25-36): Implement mitigation measures in low suitability areas</li>
+                            <li>Phase 5 (Months 37-48): Expand to additional areas based on updated data</li>
+                        </ol>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.dataset.tab;
+                    switchSuitabilityTab(tabId);
+                });
+            });
+
+            // Calculate suitability button
+            document.getElementById('calculate-suitability').addEventListener('click', calculateSuitability);
+
+            // Export buttons
+            document.getElementById('export-suitability').addEventListener('click', exportSuitabilityReport);
+            document.getElementById('export-suitability-csv').addEventListener('click', exportSuitabilityCSV);
+
+            // Criteria controls
+            document.getElementById('apply-criteria').addEventListener('click', updateCriteriaWeights);
+            document.getElementById('reset-criteria').addEventListener('click', resetCriteriaWeights);
+
+            // Slider event listeners
+            const sliders = [
+                'yield-weight', 'quality-weight', 'depth-weight',
+                'road-distance-weight', 'population-weight', 'environment-weight'
+            ];
+
+            sliders.forEach(sliderId => {
+                const slider = document.getElementById(sliderId);
+                const valueSpan = document.getElementById(sliderId + '-value');
+
+                if (slider && valueSpan) {
+                    slider.addEventListener('input', function () {
+                        valueSpan.textContent = this.value + '%';
+                    });
+                }
+            });
+
+            // Map controls
+            document.getElementById('reset-view').addEventListener('click', () => {
+                if (SuitabilityState.map) {
+                    SuitabilityState.map.setView(SuitabilityConfig.mapCenter, SuitabilityConfig.mapZoom);
+                }
+            });
+
+            document.getElementById('locate-optimal').addEventListener('click', () => {
+                const optimalPoints = SuitabilityState.suitabilityResults
+                    .filter(p => p.scores.total >= 80)
+                    .slice(0, 5);
+
+                if (optimalPoints.length > 0 && SuitabilityState.map) {
+                    const bounds = L.latLngBounds(optimalPoints.map(p => [p.latitude, p.longitude]));
+                    SuitabilityState.map.fitBounds(bounds.pad(0.1));
+                    showNotification('Zoomed to optimal development areas', 'info');
+                }
+            });
+
+            // Chart type buttons
+            document.querySelectorAll('[data-chart-type]').forEach(button => {
+                button.addEventListener('click', function () {
+                    const chartType = this.dataset.chartType;
+                    const chartCard = this.closest('.suitability-chart-card');
+                    const chartId = chartCard.querySelector('canvas').id;
+                    switchSuitabilityChartType(chartId, chartType);
+                });
+            });
+
+            // Pagination
+            document.getElementById('prev-suitability-page').addEventListener('click', () => {
+                if (SuitabilityState.currentPage > 1) {
+                    SuitabilityState.currentPage--;
+                    updateSuitabilityTable();
+                }
+            });
+
+            document.getElementById('next-suitability-page').addEventListener('click', () => {
+                const totalPages = Math.ceil(SuitabilityState.suitabilityResults.length / SuitabilityState.pageSize);
+                if (SuitabilityState.currentPage < totalPages) {
+                    SuitabilityState.currentPage++;
+                    updateSuitabilityTable();
+                }
+            });
+        }
+
+        // Switch between suitability tabs
+        function switchSuitabilityTab(tabId) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.tab === tabId) {
+                    tab.classList.add('active');
+                }
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                content.style.display = 'none';
+            });
+
+            const tabContent = document.getElementById(tabId + '-tab');
+            if (tabContent) {
+                tabContent.classList.add('active');
+                tabContent.style.display = 'block';
+            }
+
+            SuitabilityState.currentTab = tabId;
+        }
+
+        // Update criteria weights
+        function updateCriteriaWeights() {
+            SuitabilityConfig.criteriaWeights.yield = parseInt(document.getElementById('yield-weight').value);
+            SuitabilityConfig.criteriaWeights.quality = parseInt(document.getElementById('quality-weight').value);
+            SuitabilityConfig.criteriaWeights.depth = parseInt(document.getElementById('depth-weight').value);
+            SuitabilityConfig.criteriaWeights.roadDistance = parseInt(document.getElementById('road-distance-weight').value);
+            SuitabilityConfig.criteriaWeights.population = parseInt(document.getElementById('population-weight').value);
+            SuitabilityConfig.criteriaWeights.environment = parseInt(document.getElementById('environment-weight').value);
+
+            // Recalculate suitability with new weights
+            calculateSuitability();
+            showNotification('Criteria weights updated successfully', 'success');
+        }
+
+        // Reset criteria weights
+        function resetCriteriaWeights() {
+            SuitabilityConfig.criteriaWeights = {
+                yield: 25,
+                quality: 20,
+                depth: 20,
+                status: 15,
+                roadDistance: 10,
+                population: 10,
+                environment: 5
+            };
+
+            updateSliderValues();
+            calculateSuitability();
+            showNotification('Criteria weights reset to defaults', 'info');
+        }
+
+        // Switch chart type
+        function switchSuitabilityChartType(chartId, chartType) {
+            const chartKey = chartId.replace('-chart', '');
+            if (SuitabilityState.charts[chartKey]) {
+                SuitabilityState.charts[chartKey].config.type = chartType;
+                SuitabilityState.charts[chartKey].update();
+                showNotification(`Switched to ${chartType} chart`, 'info');
+            }
+        }
+
+        // Export suitability report
+        function exportSuitabilityReport() {
+            showNotification('Generating comprehensive suitability analysis report...', 'info');
+
+            const stats = SuitabilityState.analysisStats;
+            const date = new Date().toLocaleString();
+
+            const report = `
+GARISSA COUNTY GROUNDWATER SUITABILITY ANALYSIS REPORT
+========================================================
+Generated: ${date}
+
+EXECUTIVE SUMMARY:
+- Total Locations Analyzed: ${stats.totalPoints}
+- Highly Suitable Areas: ${stats.highSuitability} (${stats.totalPoints > 0 ? ((stats.highSuitability / stats.totalPoints) * 100).toFixed(1) : 0}%)
+- Average Suitability Score: ${stats.avgScore.toFixed(1)}
+- Optimal Development Locations: ${stats.optimalLocations}
+- Estimated Coverage Area: ${stats.coverageArea} km²
+
+METHODOLOGY:
+------------
+Multi-Criteria Decision Analysis (MCDA) using weighted sum approach:
+- Water Yield Weight: ${SuitabilityConfig.criteriaWeights.yield}%
+- Water Quality Weight: ${SuitabilityConfig.criteriaWeights.quality}%
+- Depth Weight: ${SuitabilityConfig.criteriaWeights.depth}%
+- Operational Status Weight: ${SuitabilityConfig.criteriaWeights.status}%
+- Road Distance Weight: ${SuitabilityConfig.criteriaWeights.roadDistance}%
+- Population Density Weight: ${SuitabilityConfig.criteriaWeights.population}%
+- Environmental Sensitivity Weight: ${SuitabilityConfig.criteriaWeights.environment}%
+
+SUITABILITY DISTRIBUTION:
+-------------------------
+Highly Suitable (70-100): ${stats.highSuitability} locations
+Moderately Suitable (40-69): ${stats.moderateSuitability} locations
+Low Suitability (20-39): ${stats.lowSuitability} locations
+Not Suitable (0-19): ${stats.notSuitable} locations
+
+TOP 10 PRIORITY DEVELOPMENT AREAS:
+----------------------------------
+${SuitabilityState.suitabilityResults.slice(0, 10).map((area, index) =>
+                `${index + 1}. ${area.name} (${area.admin_2 || 'Garissa'}) - Score: ${area.scores.total.toFixed(1)}, Priority: ${area.priority}`
+            ).join('\n')}
+
+RECOMMENDATIONS:
+----------------
+1. Immediate Development (Phase 1):
+   - Target ${Math.min(5, stats.optimalLocations)} highest priority locations
+   - Focus on areas with suitability scores > 80
+   - Implement within 6 months
+
+2. Detailed Investigation (Phase 2):
+   - Conduct geophysical surveys in ${stats.moderateSuitability} moderate suitability areas
+   - Complete within 12 months
+   - Refine suitability scores based on investigation results
+
+3. Mitigation Measures (Phase 3):
+   - Develop ${stats.lowSuitability} low suitability areas with appropriate mitigation
+   - Address specific constraints (depth, water quality, access)
+   - Implement within 24 months
+
+4. Capacity Building:
+   - Train local technicians in borehole maintenance
+   - Establish water user associations
+   - Implement monitoring systems
+
+5. Environmental Considerations:
+   - Conduct environmental impact assessments for all developments
+   - Implement groundwater monitoring programs
+   - Ensure sustainable water abstraction rates
+
+IMPLEMENTATION TIMELINE:
+------------------------
+Phase 1 (Months 1-6): ${Math.min(5, stats.optimalLocations)} boreholes
+Phase 2 (Months 7-12): Detailed investigations
+Phase 3 (Months 13-24): ${Math.max(0, stats.optimalLocations - 5)} additional boreholes
+Phase 4 (Months 25-36): Mitigation measures implementation
+Phase 5 (Months 37-48): Expansion and monitoring
+
+DATA SOURCES:
+-------------
+- Acacia Water Data
+- Merti Database 2016
+- Garissa County GIS data
+- Field survey data
+- Hydrogeological reports
+
+This report was generated by the Garissa County Groundwater Suitability Mapping System.
+            `;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `garissa_suitability_report_${new Date().toISOString().slice(0, 10)}.txt`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            setTimeout(() => {
+                showNotification('Suitability report generated and downloaded', 'success');
+            }, 1500);
+        }
+
+        // Export suitability data to CSV
+        function exportSuitabilityCSV() {
+            let csv = 'Water Point,Location,Yield (m³/hr),Depth (m),EC (μS/cm),Status,Road Distance (km),Population Density,Environmental Sensitivity,Yield Score,Quality Score,Depth Score,Status Score,Road Distance Score,Population Score,Environment Score,Total Score,Suitability Level,Priority\n';
+
+            SuitabilityState.suitabilityResults.forEach(point => {
+                csv += `"${point.name || ''}","${point.admin_2 || point.admin_1 || ''}",${point.yield.toFixed(1)},${point.depth.toFixed(0)},${point.ec.toFixed(0)},"${point.status}",${point.roadDistance.toFixed(1)},${point.populationDensity.toFixed(1)},${point.environmentalSensitivity.toFixed(1)},${point.scores.yield.toFixed(1)},${point.scores.ec.toFixed(1)},${point.scores.depth.toFixed(1)},${point.scores.status.toFixed(1)},${point.scores.roadDistance.toFixed(1)},${point.scores.population.toFixed(1)},${point.scores.environment.toFixed(1)},${point.scores.total.toFixed(1)},"${point.suitabilityLevel}","${point.priority}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `garissa_suitability_analysis_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('Suitability analysis data exported to CSV', 'success');
+        }
+
+        // Show loading overlay
+        function showLoading(message) {
+            const loadingOverlay = document.getElementById('map-loading');
+            const loadingText = loadingOverlay?.querySelector('div:nth-child(2)');
+
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'flex';
+                if (loadingText && message) {
+                    loadingText.textContent = message;
+                }
+            }
+
+            SuitabilityState.isLoading = true;
+        }
+
+        // Hide loading overlay
+        function hideLoading() {
+            const loadingOverlay = document.getElementById('map-loading');
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'none';
+            }
+
+            SuitabilityState.isLoading = false;
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        // Global functions
+        window.showPointOnMap = function (lat, lng) {
+            if (SuitabilityState.map) {
+                SuitabilityState.map.setView([lat, lng], 14);
+                showNotification('Centered on selected water point', 'info');
+            }
+        };
+
+        window.showSuitabilityDetails = function () {
+            showNotification('Detailed suitability analysis available in the Analysis tab', 'info');
+        };
+    </script>
+</body>
+
+</html>

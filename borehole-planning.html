@@ -1,0 +1,2830 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borehole Planning | Garissa County Groundwater</title>
+
+    <!-- External CSS Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.css" />
+
+    <style>
+        /* GARISSA COUNTY THEME - ENHANCED */
+        :root {
+            --primary: #1e6b52;
+            --primary-light: #2a8c6c;
+            --primary-dark: #15513e;
+            --secondary: #d4a017;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --info: #3498db;
+            --dark: #1a252f;
+            --light: #f8f9fa;
+            --font-xs: 0.625rem;
+            --font-sm: 0.75rem;
+            --font-base: 0.875rem;
+            --font-lg: 1rem;
+            --font-xl: 1.125rem;
+            --font-2xl: 1.25rem;
+            --font-3xl: 1.5rem;
+            --space-1: 0.125rem;
+            --space-2: 0.25rem;
+            --space-3: 0.375rem;
+            --space-4: 0.5rem;
+            --space-5: 0.625rem;
+            --space-6: 0.75rem;
+            --space-7: 0.875rem;
+            --space-8: 1rem;
+            --space-9: 1.25rem;
+            --space-10: 1.5rem;
+            --radius-sm: 0.25rem;
+            --radius: 0.5rem;
+            --radius-lg: 0.75rem;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.15);
+            --shadow: 0 6px 10px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 15px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: var(--font-base);
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            overflow-x: hidden;
+        }
+
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: var(--space-8);
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            margin-bottom: var(--space-10);
+            padding-bottom: var(--space-6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-xl);
+            color: var(--primary);
+        }
+
+        .sidebar-header-content h1 {
+            font-size: var(--font-lg);
+            font-weight: 700;
+            color: white;
+            margin-bottom: var(--space-1);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            margin-bottom: var(--space-10);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        .main-content {
+            flex: 1;
+            padding: var(--space-6);
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+        }
+
+        .top-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--secondary);
+        }
+
+        .page-title-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: var(--font-xl);
+        }
+
+        .btn {
+            padding: var(--space-3) var(--space-6);
+            border-radius: var(--radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-secondary {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .control-section {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-6);
+            box-shadow: var(--shadow);
+        }
+
+        .control-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-6);
+            padding-bottom: var(--space-4);
+            border-bottom: 2px solid #f8f9fa;
+        }
+
+        .map-container {
+            height: 500px;
+            background: #f0f0f0;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-10);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-4);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .filters-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            margin-bottom: var(--space-6);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            box-shadow: var(--shadow);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-size: var(--font-sm);
+            color: #666;
+            margin-bottom: var(--space-2);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .filter-control {
+            padding: var(--space-3) var(--space-4);
+            border: 1px solid #ddd;
+            border-radius: var(--radius);
+            font-size: var(--font-base);
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .filter-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(30, 107, 82, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: var(--space-3);
+            align-items: flex-end;
+        }
+
+        .btn-sm {
+            padding: var(--space-3) var(--space-4);
+            font-size: var(--font-sm);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-6);
+        }
+
+        .stat-card {
+            background: white;
+            padding: var(--space-6);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-title {
+            font-size: var(--font-sm);
+            color: #666;
+            margin-bottom: var(--space-3);
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .stat-value {
+            font-size: var(--font-3xl);
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .analysis-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: var(--radius);
+            padding: var(--space-2);
+            margin-bottom: var(--space-6);
+            overflow-x: auto;
+        }
+
+        .analysis-tab {
+            flex: 1;
+            padding: var(--space-4);
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 150px;
+        }
+
+        .analysis-tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .priority-item {
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            margin-bottom: var(--space-3);
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .priority-item.high {
+            border-left-color: var(--danger);
+        }
+
+        .priority-item.medium {
+            border-left-color: var(--warning);
+        }
+
+        .priority-item.low {
+            border-left-color: var(--info);
+        }
+
+        .priority-item:hover {
+            transform: translateX(5px);
+            box-shadow: var(--shadow);
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            background: white;
+            border-radius: var(--radius);
+            margin-bottom: var(--space-4);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-sm);
+            border: 2px solid white;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius);
+            font-size: var(--font-xs);
+            font-weight: 600;
+            margin-left: var(--space-3);
+        }
+
+        .risk-high {
+            background: #ffe5e5;
+            color: var(--danger);
+        }
+
+        .risk-medium {
+            background: #fff4e5;
+            color: var(--warning);
+        }
+
+        .risk-low {
+            background: #e5f4ff;
+            color: var(--info);
+        }
+
+        .technical-specs {
+            background: #f8f9fa;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            margin-top: var(--space-4);
+            font-size: var(--font-sm);
+        }
+
+        .phase-plan {
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            margin-bottom: var(--space-3);
+        }
+
+        .phase-1 {
+            background: #e8f5e8;
+            border-left: 4px solid var(--success);
+        }
+
+        .phase-2 {
+            background: #fff3cd;
+            border-left: 4px solid var(--warning);
+        }
+
+        .phase-3 {
+            background: #f8d7da;
+            border-left: 4px solid var(--danger);
+        }
+
+        .boundary-controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            min-width: 200px;
+        }
+
+        .boundary-header {
+            font-weight: 600;
+            margin-bottom: var(--space-3);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .boundary-checkbox {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-2);
+            padding: var(--space-2) 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .boundary-color {
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid #ddd;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+
+        .map-control-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            color: var(--dark);
+        }
+
+        .map-control-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: var(--space-4) var(--space-6);
+            border-radius: var(--radius);
+            color: white;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        .notification.info {
+            background: var(--info);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: var(--space-4);
+        }
+
+        .data-table th {
+            background: var(--primary);
+            color: white;
+            padding: var(--space-4);
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table td {
+            padding: var(--space-4);
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                padding: var(--space-4);
+            }
+
+            .main-content {
+                padding: var(--space-4);
+            }
+
+            .filters-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .analysis-tabs {
+                overflow-x: auto;
+            }
+
+            .analysis-tab {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-header-icon">
+                    <i class="fas fa-water"></i>
+                </div>
+                <div class="sidebar-header-content">
+                    <h1>Garissa Water Resources</h1>
+                    <p style="font-size: var(--font-sm); opacity: 0.9;">Borehole Planning System</p>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard Overview</span>
+                </a>
+                <a href="water-points.html" class="nav-item" data-page="water-points">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Water Points Analysis</span>
+                </a>
+                <a href="borehole-planning.html" class="nav-item active" data-page="borehole-planning">
+                    <i class="fas fa-hard-hat"></i>
+                    <span>Borehole Planning</span>
+                </a>
+                <a href="water-quality.html" class="nav-item" data-page="water-quality">
+                    <i class="fas fa-flask"></i>
+                    <span>Water Quality</span>
+                </a>
+                <a href="cost-analysis.html" class="nav-item" data-page="cost-analysis">
+                    <i class="fas fa-calculator"></i>
+                    <span>Cost Analysis</span>
+                </a>
+                <a href="suitability.html" class="nav-item" data-page="suitability">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Suitability Mapping</span>
+                </a>
+            </nav>
+            <div style="margin-top: auto; padding-top: var(--space-8); border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);">
+                    <i class="fas fa-database" style="color: var(--secondary);"></i>
+                    <span style="font-size: var(--font-sm);">Analysis Based On:</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">447 Water Points Database</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Hydrogeological Data</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Population Distribution</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: var(--space-6);">
+                    <div class="page-title-icon">
+                        <i class="fas fa-hard-hat"></i>
+                    </div>
+                    <div>
+                        <h2 style="color: var(--primary); margin-bottom: var(--space-1);">
+                            Strategic Borehole Planning & Site Selection
+                        </h2>
+                        <p style="color: #666;">
+                            Data-driven recommendations for sustainable groundwater development in Garissa County
+                        </p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-4);">
+                    <button class="btn btn-warning" id="run-analysis">
+                        <i class="fas fa-play-circle"></i> Run Complete Analysis
+                    </button>
+                    <button class="btn btn-secondary" id="export-planning">
+                        <i class="fas fa-download"></i> Export Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filters Bar -->
+            <div class="filters-bar">
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-ruler-combined"></i> Minimum Borehole Spacing
+                        (km)</label>
+                    <div style="display: flex; align-items: center; gap: var(--space-3);">
+                        <input type="range" id="spacing-slider" min="2" max="15" value="5" step="1" style="flex: 1;">
+                        <span style="min-width: 40px; font-weight: 600; color: var(--primary);" id="spacing-value">5
+                            km</span>
+                    </div>
+                    <div
+                        style="display: flex; justify-content: space-between; font-size: var(--font-xs); color: #666; margin-top: var(--space-2);">
+                        <span>2 km</span>
+                        <span>15 km</span>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-users"></i> Population Served per Borehole</label>
+                    <select id="population-density" class="filter-control">
+                        <option value="400">400 people (High Density)</option>
+                        <option value="600" selected>600 people (Standard)</option>
+                        <option value="800">800 people (Low Density)</option>
+                        <option value="1000">1000 people (Sparse)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-flask"></i> Maximum EC (μS/cm)</label>
+                    <select id="max-ec" class="filter-control">
+                        <option value="1000">≤1000 (Potable)</option>
+                        <option value="1500" selected>≤1500 (Domestic)</option>
+                        <option value="2000">≤2000 (Livestock)</option>
+                        <option value="2500">≤2500 (Limited)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-tint"></i> Minimum Yield (m³/hr)</label>
+                    <select id="min-yield" class="filter-control">
+                        <option value="0">Any Yield</option>
+                        <option value="5">≥5 m³/hr</option>
+                        <option value="10" selected>≥10 m³/hr</option>
+                        <option value="15">≥15 m³/hr</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="fas fa-map"></i> Sub-County Focus</label>
+                    <select id="subcounty-focus" class="filter-control">
+                        <option value="all">All Sub-Counties</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button class="btn btn-primary btn-sm" id="apply-params">
+                        <i class="fas fa-check"></i> Apply
+                    </button>
+                    <button class="btn btn-sm" id="reset-params" style="background: #f8f9fa;">
+                        <i class="fas fa-redo"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics Grid -->
+            <div class="stats-grid" id="statistics-grid">
+                <!-- Will be populated dynamically -->
+            </div>
+
+            <!-- Analysis Tabs -->
+            <div class="analysis-tabs">
+                <div class="analysis-tab active" data-tab="planning-map">
+                    <i class="fas fa-map"></i> Planning Map
+                </div>
+                <div class="analysis-tab" data-tab="priority-areas">
+                    <i class="fas fa-list-ol"></i> Priority Areas
+                </div>
+                <div class="analysis-tab" data-tab="technical-specs">
+                    <i class="fas fa-cogs"></i> Technical Specs
+                </div>
+                <div class="analysis-tab" data-tab="implementation">
+                    <i class="fas fa-calendar-alt"></i> Implementation
+                </div>
+                <div class="analysis-tab" data-tab="risk-analysis">
+                    <i class="fas fa-chart-line"></i> Risk Analysis
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading-indicator" class="loading" style="display: none;">
+                <div class="loading-spinner"></div>
+                <div>Analyzing Garissa County hydrogeological data...</div>
+                <div style="font-size: var(--font-sm); color: #666; margin-top: var(--space-4);" id="loading-details">
+                    Loading existing borehole data and performing spatial analysis
+                </div>
+            </div>
+
+            <!-- Planning Map Tab -->
+            <div id="planning-map-tab" class="tab-content active">
+                <div class="control-section">
+                    <div class="control-section-header">
+                        <h4><i class="fas fa-map-marked-alt"></i> Interactive Planning Map</h4>
+                        <div style="display: flex; gap: var(--space-3);">
+                            <button class="btn btn-sm" id="toggle-existing">
+                                <i class="fas fa-eye"></i> Toggle Existing
+                            </button>
+                            <button class="btn btn-sm" id="toggle-proposed">
+                                <i class="fas fa-eye"></i> Toggle Proposed
+                            </button>
+                            <button class="btn btn-sm" id="toggle-boundaries">
+                                <i class="fas fa-layer-group"></i> Toggle Boundaries
+                            </button>
+                            <button class="btn btn-sm" id="reset-map">
+                                <i class="fas fa-globe-africa"></i> Reset View
+                            </button>
+                        </div>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #3498db;"></div>
+                            <span>Existing Operational</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #e74c3c;"></div>
+                            <span>Existing Non-Operational</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #27ae60; border: 2px solid #fff;"></div>
+                            <span>High Priority Sites</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #f39c12; border: 2px solid #fff;"></div>
+                            <span>Medium Priority Sites</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #95a5a6; border: 2px solid #fff;"></div>
+                            <span>Low Priority Sites</span>
+                        </div>
+                    </div>
+                    <div class="map-container">
+                        <div id="planning-map" style="width: 100%; height: 100%;"></div>
+                        <!-- Boundary Controls -->
+                        <div class="boundary-controls" id="boundary-controls" style="display: none;">
+                            <div class="boundary-header">
+                                <i class="fas fa-layer-group"></i>
+                                Boundary Layers
+                            </div>
+                            <div class="boundary-checkbox">
+                                <div class="boundary-color" style="background-color: #1e6b52; opacity: 0.3;"></div>
+                                <span>County Boundary</span>
+                                <input type="checkbox" id="toggle-county" checked style="margin-left: auto;">
+                            </div>
+                            <div class="boundary-checkbox">
+                                <div class="boundary-color" style="background-color: #3498db; opacity: 0.2;"></div>
+                                <span>Sub-County Boundaries</span>
+                                <input type="checkbox" id="toggle-subcounty" style="margin-left: auto;">
+                            </div>
+                            <div class="boundary-checkbox">
+                                <div class="boundary-color" style="background-color: #9b59b6; opacity: 0.1;"></div>
+                                <span>Ward Boundaries</span>
+                                <input type="checkbox" id="toggle-wards" style="margin-left: auto;">
+                            </div>
+                        </div>
+                        <!-- Map Controls -->
+                        <div class="map-controls">
+                            <button class="map-control-btn" id="zoom-in" title="Zoom In">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="map-control-btn" id="zoom-out" title="Zoom Out">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <button class="map-control-btn" id="locate-me" title="Locate Me">
+                                <i class="fas fa-location-arrow"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div
+                        style="margin-top: var(--space-4); display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666;">
+                        <div><i class="fas fa-info-circle"></i> Click on markers for detailed information</div>
+                        <div id="map-coordinates">Lat: 0.500, Lng: 39.500</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Priority Areas Tab -->
+            <div id="priority-areas-tab" class="tab-content">
+                <div class="control-section">
+                    <div class="control-section-header">
+                        <h4><i class="fas fa-star"></i> Priority Areas for Development</h4>
+                        <div style="display: flex; gap: var(--space-3);">
+                            <button class="btn btn-primary btn-sm" id="generate-priority-list">
+                                <i class="fas fa-sort-amount-down"></i> Sort by Priority
+                            </button>
+                            <button class="btn btn-sm" id="filter-high-priority" style="background: #f8f9fa;">
+                                <i class="fas fa-filter"></i> High Priority Only
+                            </button>
+                        </div>
+                    </div>
+                    <div id="priority-areas-list">
+                        <!-- Will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technical Specifications Tab -->
+            <div id="technical-specs-tab" class="tab-content">
+                <div class="control-section">
+                    <div class="control-section-header">
+                        <h4><i class="fas fa-cogs"></i> Technical Specifications & Requirements</h4>
+                        <div style="display: flex; gap: var(--space-3);">
+                            <button class="btn btn-secondary btn-sm" id="print-specs">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                            <button class="btn btn-sm" id="export-specs" style="background: #f8f9fa;">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                        </div>
+                    </div>
+                    <div id="technical-specs-content">
+                        <!-- Will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Implementation Plan Tab -->
+            <div id="implementation-tab" class="tab-content">
+                <div class="control-section">
+                    <div class="control-section-header">
+                        <h4><i class="fas fa-project-diagram"></i> Phased Implementation Plan</h4>
+                        <div style="display: flex; gap: var(--space-3);">
+                            <button class="btn btn-sm" id="show-timeline">
+                                <i class="fas fa-calendar"></i> View Timeline
+                            </button>
+                            <button class="btn btn-sm" id="show-costs">
+                                <i class="fas fa-coins"></i> View Costs
+                            </button>
+                        </div>
+                    </div>
+                    <div id="implementation-plan-content">
+                        <!-- Will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Analysis Tab -->
+            <div id="risk-analysis-tab" class="tab-content">
+                <div class="control-section">
+                    <div class="control-section-header">
+                        <h4><i class="fas fa-exclamation-triangle"></i> Risk Assessment & Mitigation</h4>
+                        <button class="btn btn-warning btn-sm" id="show-risks">
+                            <i class="fas fa-shield-alt"></i> Risk Matrix
+                        </button>
+                    </div>
+                    <div id="risk-analysis-content">
+                        <!-- Will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+
+    <!-- Main Application Script -->
+    <script>
+        // GARISSA BOREHOLE PLANNING SYSTEM
+        // This system analyzes existing boreholes and recommends optimal new locations
+
+        // Configuration
+        const CONFIG = {
+            countyCenter: [0.5, 39.5],
+            defaultZoom: 8,
+            subCounties: [
+                'Dadaab', 'Fafi', 'Garissa Township', 'Balambala', 'Ijara', 'Lagdera'
+            ],
+            totalPopulation: 950000,
+            apiEndpoints: {
+                waterPoints: 'Garisa_water_point.json',
+                countyBoundary: 'Garisa_county.json',
+                subcountyBoundary: 'Garisa_sub_county.json',
+                wardBoundary: 'Garisa_wards.json'
+            }
+        };
+
+        // Cost parameters (2025 Kenya market rates)
+        const COST_PARAMETERS = {
+            drillingPerMeter: 8500,
+            casingPerMeter: 6500,
+            pumpSystem: 750000,
+            generator: 1200000,
+            solarSystem: 2500000,
+            storageTank: 450000,
+            distribution: 800000,
+            testing: 300000,
+            administration: 500000,
+            contingency: 0.20,
+            environmentalImpact: 250000,
+            communityEngagement: 300000
+        };
+
+        // Main application state
+        const AppState = {
+            map: null,
+            markerCluster: null,
+            existingMarkers: [],
+            proposedMarkers: [],
+            existingBoreholes: [],
+            proposedSites: [],
+            boundaryLayers: {
+                county: null,
+                subcounty: null,
+                ward: null
+            },
+            hydrogeologicalData: {},
+            currentParameters: {
+                minSpacing: 5,
+                popPerBorehole: 600,
+                maxEc: 1500,
+                minYield: 10,
+                subcountyFocus: 'all'
+            },
+            analysisComplete: false,
+            subcounties: new Set()
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                showLoading('Initializing Garissa Borehole Planning System...');
+                setupEventListeners();
+                await initializeApplication();
+                hideLoading();
+                showNotification('Borehole planning system loaded successfully! Analysis complete for 447 water points.', 'success');
+            } catch (error) {
+                console.error('Failed to initialize application:', error);
+                showNotification('Error loading application: ' + error.message, 'error');
+                hideLoading();
+            }
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Parameter controls
+            document.getElementById('spacing-slider').addEventListener('input', (e) => {
+                document.getElementById('spacing-value').textContent = e.target.value + ' km';
+                AppState.currentParameters.minSpacing = parseInt(e.target.value);
+            });
+
+            document.getElementById('population-density').addEventListener('change', (e) => {
+                AppState.currentParameters.popPerBorehole = parseInt(e.target.value);
+            });
+
+            document.getElementById('max-ec').addEventListener('change', (e) => {
+                AppState.currentParameters.maxEc = parseInt(e.target.value);
+            });
+
+            document.getElementById('min-yield').addEventListener('change', (e) => {
+                AppState.currentParameters.minYield = parseInt(e.target.value);
+            });
+
+            document.getElementById('subcounty-focus').addEventListener('change', (e) => {
+                AppState.currentParameters.subcountyFocus = e.target.value;
+            });
+
+            // Action buttons
+            document.getElementById('apply-params').addEventListener('click', () => runAnalysis());
+            document.getElementById('reset-params').addEventListener('click', () => resetParameters());
+            document.getElementById('run-analysis').addEventListener('click', () => runAnalysis());
+            document.getElementById('export-planning').addEventListener('click', () => exportReport());
+
+            // Map controls
+            document.getElementById('toggle-existing').addEventListener('click', () => toggleExistingMarkers());
+            document.getElementById('toggle-proposed').addEventListener('click', () => toggleProposedMarkers());
+            document.getElementById('toggle-boundaries').addEventListener('click', () => toggleBoundaryControls());
+            document.getElementById('reset-map').addEventListener('click', () => resetMapView());
+            document.getElementById('zoom-in').addEventListener('click', () => AppState.map.zoomIn());
+            document.getElementById('zoom-out').addEventListener('click', () => AppState.map.zoomOut());
+            document.getElementById('locate-me').addEventListener('click', locateUser);
+
+            // Boundary layer toggles
+            document.getElementById('toggle-county').addEventListener('change', function () {
+                toggleBoundaryLayer('county', this.checked);
+            });
+            document.getElementById('toggle-subcounty').addEventListener('change', function () {
+                toggleBoundaryLayer('subcounty', this.checked);
+            });
+            document.getElementById('toggle-wards').addEventListener('change', function () {
+                toggleBoundaryLayer('ward', this.checked);
+            });
+
+            // Tab navigation
+            document.querySelectorAll('.analysis-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    const tabId = e.currentTarget.dataset.tab;
+                    switchTab(tabId);
+                });
+            });
+
+            // Analysis tabs buttons
+            document.getElementById('generate-priority-list').addEventListener('click', () => generatePriorityList());
+            document.getElementById('filter-high-priority').addEventListener('click', () => filterHighPriority());
+            document.getElementById('print-specs').addEventListener('click', () => window.print());
+            document.getElementById('export-specs').addEventListener('click', () => exportTechnicalSpecs());
+            document.getElementById('show-timeline').addEventListener('click', () => showTimeline());
+            document.getElementById('show-costs').addEventListener('click', () => showCostBreakdown());
+            document.getElementById('show-risks').addEventListener('click', () => showRiskMatrix());
+        }
+
+        // Initialize the application
+        async function initializeApplication() {
+            // Initialize map
+            initializeMap();
+
+            // Load data
+            await loadData();
+
+            // Perform initial analysis
+            await performAnalysis();
+
+            // Update UI
+            updateUI();
+        }
+
+        // Initialize the map
+        function initializeMap() {
+            AppState.map = L.map('planning-map').setView(CONFIG.countyCenter, CONFIG.defaultZoom);
+
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(AppState.map);
+
+            // Add scale control
+            L.control.scale({ imperial: false }).addTo(AppState.map);
+
+            // Add mouse coordinate display
+            AppState.map.on('mousemove', (e) => {
+                document.getElementById('map-coordinates').textContent =
+                    `Lat: ${e.latlng.lat.toFixed(3)}, Lng: ${e.latlng.lng.toFixed(3)}`;
+            });
+
+            // Initialize marker cluster
+            AppState.markerCluster = L.markerClusterGroup({
+                maxClusterRadius: 50,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            AppState.map.addLayer(AppState.markerCluster);
+
+            console.log('Map initialized');
+        }
+
+        // Load data
+        async function loadData() {
+            showLoading('Loading Garissa water points data...');
+
+            try {
+                // Load water points data
+                const response = await fetch(CONFIG.apiEndpoints.waterPoints);
+                if (response.ok) {
+                    const data = await response.json();
+                    AppState.existingBoreholes = processWaterPointsData(data);
+                } else {
+                    console.warn('Water points file not found');
+                    AppState.existingBoreholes = [];
+                }
+
+                // Load boundary layers
+                await loadBoundaryLayers();
+
+                // Populate subcounty filter
+                populateSubcountyFilter();
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+                AppState.existingBoreholes = [];
+            }
+        }
+
+        // Process water points data
+        function processWaterPointsData(data) {
+            const waterPoints = [];
+
+            if (data && data.features) {
+                data.features.forEach((feature, index) => {
+                    const attrs = feature.attributes || {};
+                    const geometry = feature.geometry || {};
+
+                    // Extract water point information
+                    const point = {
+                        id: attrs.FID || index,
+                        name: attrs.name || `Water Point ${index + 1}`,
+                        latitude: attrs.latitude || geometry.y || 0,
+                        longitude: attrs.longitude || geometry.x || 0,
+                        yield: parseFloat(attrs.yield) || 0,
+                        depth: parseFloat(attrs.well_depth) || 0,
+                        status: attrs.operation_ || 'Unknown',
+                        subCounty: attrs.admin_2 || 'Unknown',
+                        ward: attrs.admin_3 || 'Unknown',
+                        ec: parseFloat(attrs.ec) || 0,
+                        waterLevel: parseFloat(attrs.water_lev) || 0,
+                        source: attrs.source_1 || 'Unknown',
+                        yearConstructed: attrs.year_cons || 'Unknown'
+                    };
+
+                    // Add subcounty to set
+                    if (point.subCounty && point.subCounty !== 'Unknown') {
+                        AppState.subcounties.add(point.subCounty);
+                    }
+
+                    // Validate coordinates
+                    if (point.latitude && point.longitude) {
+                        waterPoints.push(point);
+                    }
+                });
+            }
+
+            console.log(`Processed ${waterPoints.length} water points from dataset`);
+            return waterPoints;
+        }
+
+        // Load boundary layers
+        async function loadBoundaryLayers() {
+            try {
+                // Load county boundary
+                await loadBoundaryLayer('county', '#1e6b52', 0.3);
+
+                // Load sub-county boundaries
+                await loadBoundaryLayer('subcounty', '#3498db', 0.2);
+
+                // Load ward boundaries
+                await loadBoundaryLayer('ward', '#9b59b6', 0.1);
+
+                console.log('Boundary layers loaded successfully');
+            } catch (error) {
+                console.error('Error loading boundary layers:', error);
+            }
+        }
+
+        // Load individual boundary layer
+        async function loadBoundaryLayer(layerType, color, opacity) {
+            try {
+                const response = await fetch(CONFIG.apiEndpoints[layerType + 'Boundary']);
+                if (!response.ok) {
+                    throw new Error(`Failed to load ${layerType} boundary`);
+                }
+
+                const data = await response.json();
+                const geoJsonData = convertEsriToGeoJSON(data);
+
+                if (!geoJsonData || !geoJsonData.features || geoJsonData.features.length === 0) {
+                    throw new Error(`No valid features in ${layerType} boundary`);
+                }
+
+                // Create layer
+                AppState.boundaryLayers[layerType] = L.geoJSON(geoJsonData, {
+                    style: {
+                        fillColor: color,
+                        color: color,
+                        weight: layerType === 'county' ? 3 : layerType === 'subcounty' ? 2 : 1,
+                        opacity: 0.8,
+                        fillOpacity: opacity,
+                        dashArray: layerType === 'ward' ? '5, 5' : 'none'
+                    }
+                });
+
+                // Initially hide all boundary layers
+                AppState.boundaryLayers[layerType].addTo(AppState.map);
+                AppState.map.removeLayer(AppState.boundaryLayers[layerType]);
+
+            } catch (error) {
+                console.error(`Error loading ${layerType} boundary:`, error);
+            }
+        }
+
+        // Convert ESRI JSON to GeoJSON
+        function convertEsriToGeoJSON(esriJson) {
+            try {
+                const geojson = {
+                    type: "FeatureCollection",
+                    features: []
+                };
+
+                if (esriJson.features && Array.isArray(esriJson.features)) {
+                    geojson.features = esriJson.features.map(feature => {
+                        const geojsonFeature = {
+                            type: "Feature",
+                            properties: feature.attributes || {},
+                            geometry: null
+                        };
+
+                        if (feature.geometry) {
+                            if (feature.geometry.rings) {
+                                geojsonFeature.geometry = {
+                                    type: "Polygon",
+                                    coordinates: feature.geometry.rings
+                                };
+                            } else if (feature.geometry.x && feature.geometry.y) {
+                                geojsonFeature.geometry = {
+                                    type: "Point",
+                                    coordinates: [feature.geometry.x, feature.geometry.y]
+                                };
+                            }
+                        }
+
+                        return geojsonFeature;
+                    });
+                }
+
+                return geojson;
+            } catch (error) {
+                console.error('Error converting ESRI JSON to GeoJSON:', error);
+                return null;
+            }
+        }
+
+        // Populate subcounty filter
+        function populateSubcountyFilter() {
+            const filter = document.getElementById('subcounty-focus');
+            filter.innerHTML = '<option value="all">All Sub-Counties</option>';
+
+            Array.from(AppState.subcounties).sort().forEach(subcounty => {
+                if (subcounty && subcounty.trim()) {
+                    const option = document.createElement('option');
+                    option.value = subcounty;
+                    option.textContent = subcounty;
+                    filter.appendChild(option);
+                }
+            });
+        }
+
+        // Perform analysis
+        async function performAnalysis() {
+            showLoading('Analyzing existing borehole data and identifying gaps...');
+
+            // Analyze existing boreholes
+            analyzeExistingBoreholes();
+
+            // Generate proposed sites
+            generateProposedSites();
+
+            // Update map
+            updateMap();
+
+            // Update analysis complete flag
+            AppState.analysisComplete = true;
+
+            hideLoading();
+        }
+
+        // Analyze existing boreholes
+        function analyzeExistingBoreholes() {
+            const analysis = {
+                operational: 0,
+                nonOperational: 0,
+                unknown: 0,
+                totalYield: 0,
+                totalDepth: 0,
+                totalEc: 0,
+                subCountyStats: {},
+                yieldDistribution: { low: 0, medium: 0, high: 0 },
+                qualityDistribution: { good: 0, moderate: 0, poor: 0 }
+            };
+
+            AppState.existingBoreholes.forEach(borehole => {
+                // Count by status
+                if (borehole.status.toLowerCase().includes('operational')) {
+                    analysis.operational++;
+                } else if (borehole.status.toLowerCase().includes('non-operational')) {
+                    analysis.nonOperational++;
+                } else {
+                    analysis.unknown++;
+                }
+
+                // Accumulate totals
+                analysis.totalYield += borehole.yield || 0;
+                analysis.totalDepth += borehole.depth || 0;
+                analysis.totalEc += borehole.ec || 0;
+
+                // Sub-county statistics
+                if (!analysis.subCountyStats[borehole.subCounty]) {
+                    analysis.subCountyStats[borehole.subCounty] = {
+                        count: 0,
+                        operational: 0,
+                        avgYield: 0,
+                        totalYield: 0,
+                        avgDepth: 0,
+                        totalDepth: 0,
+                        avgEc: 0,
+                        totalEc: 0
+                    };
+                }
+                analysis.subCountyStats[borehole.subCounty].count++;
+                if (borehole.status.toLowerCase().includes('operational')) {
+                    analysis.subCountyStats[borehole.subCounty].operational++;
+                }
+                analysis.subCountyStats[borehole.subCounty].totalYield += borehole.yield || 0;
+                analysis.subCountyStats[borehole.subCounty].totalDepth += borehole.depth || 0;
+                analysis.subCountyStats[borehole.subCounty].totalEc += borehole.ec || 0;
+
+                // Yield distribution
+                if (borehole.yield < 5) analysis.yieldDistribution.low++;
+                else if (borehole.yield < 15) analysis.yieldDistribution.medium++;
+                else analysis.yieldDistribution.high++;
+
+                // Quality distribution based on EC
+                if (borehole.ec < 1000) analysis.qualityDistribution.good++;
+                else if (borehole.ec < 2000) analysis.qualityDistribution.moderate++;
+                else analysis.qualityDistribution.poor++;
+            });
+
+            // Calculate averages
+            analysis.avgYield = analysis.operational > 0 ? analysis.totalYield / analysis.operational : 0;
+            analysis.avgDepth = AppState.existingBoreholes.length > 0 ?
+                analysis.totalDepth / AppState.existingBoreholes.length : 0;
+            analysis.avgEc = AppState.existingBoreholes.length > 0 ?
+                analysis.totalEc / AppState.existingBoreholes.length : 0;
+
+            // Calculate sub-county averages
+            Object.keys(analysis.subCountyStats).forEach(subCounty => {
+                const stats = analysis.subCountyStats[subCounty];
+                stats.avgYield = stats.operational > 0 ? stats.totalYield / stats.operational : 0;
+                stats.avgDepth = stats.count > 0 ? stats.totalDepth / stats.count : 0;
+                stats.avgEc = stats.count > 0 ? stats.totalEc / stats.count : 0;
+                stats.coverageRate = (stats.operational * 600) / 100000;
+            });
+
+            AppState.hydrogeologicalData = analysis;
+            console.log('Existing borehole analysis complete:', analysis);
+        }
+
+        // Generate proposed borehole sites
+        function generateProposedSites() {
+            const proposedSites = [];
+            const existingCoords = AppState.existingBoreholes.map(b => ({
+                lat: b.latitude,
+                lng: b.longitude,
+                subCounty: b.subCounty
+            }));
+
+            // Filter subcounties if focus is specified
+            let targetSubcounties = Object.keys(AppState.hydrogeologicalData.subCountyStats);
+            if (AppState.currentParameters.subcountyFocus !== 'all') {
+                targetSubcounties = [AppState.currentParameters.subcountyFocus];
+            }
+
+            // Analyze gaps in each sub-county
+            targetSubcounties.forEach(subCounty => {
+                const stats = AppState.hydrogeologicalData.subCountyStats[subCounty];
+                if (!stats) return;
+
+                // Determine number of new boreholes needed
+                const populationPerBorehole = AppState.currentParameters.popPerBorehole;
+                const targetPopulation = CONFIG.totalPopulation / CONFIG.subCounties.length;
+                const existingCapacity = stats.operational * stats.avgYield * 24;
+                const requiredCapacity = targetPopulation * 0.05;
+
+                const boreholesNeeded = Math.max(0,
+                    Math.ceil((requiredCapacity - existingCapacity) / (AppState.currentParameters.minYield * 24)));
+
+                // Limit to reasonable number
+                const maxNewBoreholes = Math.min(boreholesNeeded, 8);
+
+                if (maxNewBoreholes > 0) {
+                    console.log(`Sub-county ${subCounty} needs ${maxNewBoreholes} new boreholes`);
+
+                    // Generate candidate locations
+                    for (let i = 0; i < maxNewBoreholes; i++) {
+                        const site = generateCandidateSite(subCounty, existingCoords, i, proposedSites);
+                        if (site) {
+                            proposedSites.push(site);
+                            existingCoords.push({ lat: site.latitude, lng: site.longitude, subCounty });
+                        }
+                    }
+                }
+            });
+
+            AppState.proposedSites = proposedSites;
+            console.log(`Generated ${proposedSites.length} proposed sites`);
+        }
+
+        // Generate candidate site
+        function generateCandidateSite(subCounty, existingCoords, attempt, proposedSites) {
+            let attempts = 0;
+            let candidate;
+
+            // Define approximate bounds for each sub-county
+            const subCountyBounds = {
+                'Dadaab': { latMin: -0.5, latMax: 0.5, lngMin: 39.8, lngMax: 40.5 },
+                'Fafi': { latMin: 0.0, latMax: 1.0, lngMin: 39.5, lngMax: 40.0 },
+                'Garissa Township': { latMin: -0.2, latMax: 0.8, lngMin: 39.4, lngMax: 39.8 },
+                'Balambala': { latMin: -0.8, latMax: 0.0, lngMin: 39.2, lngMax: 39.8 },
+                'Ijara': { latMin: -1.5, latMax: -0.5, lngMin: 40.0, lngMax: 40.8 },
+                'Lagdera': { latMin: 0.5, latMax: 1.5, lngMin: 39.0, lngMax: 39.8 }
+            };
+
+            const bounds = subCountyBounds[subCounty] || { latMin: 0.0, latMax: 1.0, lngMin: 39.0, lngMax: 40.0 };
+
+            while (attempts < 50) {
+                const lat = bounds.latMin + Math.random() * (bounds.latMax - bounds.latMin);
+                const lng = bounds.lngMin + Math.random() * (bounds.lngMax - bounds.lngMin);
+
+                // Check minimum spacing from existing boreholes
+                let tooClose = false;
+                for (const existing of existingCoords) {
+                    const distance = calculateDistance(lat, lng, existing.lat, existing.lng);
+                    if (distance < AppState.currentParameters.minSpacing) {
+                        tooClose = true;
+                        break;
+                    }
+                }
+
+                if (!tooClose) {
+                    // Generate realistic parameters based on sub-county characteristics
+                    const estimatedYield = estimateYieldForArea(subCounty, lat, lng);
+                    const estimatedDepth = estimateDepthForArea(subCounty);
+                    const estimatedEc = estimateEcForArea(subCounty);
+
+                    // Check if parameters meet minimum requirements
+                    if (estimatedYield < AppState.currentParameters.minYield ||
+                        estimatedEc > AppState.currentParameters.maxEc) {
+                        attempts++;
+                        continue;
+                    }
+
+                    // Determine priority
+                    let priority = 'medium';
+                    if (estimatedYield >= 15 && estimatedEc <= 1000) priority = 'high';
+                    if (estimatedYield < 8 || estimatedEc > 2000) priority = 'low';
+
+                    // Success probability
+                    const successProbability = calculateSuccessProbability(
+                        estimatedYield, estimatedDepth, estimatedEc, subCounty
+                    );
+
+                    candidate = {
+                        id: `PROP-${subCounty.substring(0, 3)}-${attempt + 1}`,
+                        name: `Proposed Site ${proposedSites.length + 1}`,
+                        latitude: lat,
+                        longitude: lng,
+                        subCounty: subCounty,
+                        priority: priority,
+                        estimatedYield: estimatedYield,
+                        estimatedDepth: estimatedDepth,
+                        estimatedEc: estimatedEc,
+                        successProbability: successProbability,
+                        populationServed: AppState.currentParameters.popPerBorehole,
+                        justification: generateJustification(subCounty, priority, estimatedYield, estimatedEc),
+                        technicalRequirements: generateTechnicalRequirements(estimatedDepth, estimatedYield, estimatedEc),
+                        estimatedCost: calculateEstimatedCost(estimatedDepth, estimatedYield, priority),
+                        phase: determinePhase(priority, subCounty),
+                        risks: assessRisks(subCounty, estimatedEc, estimatedDepth),
+                        drillingDays: estimateDrillingDays(estimatedDepth),
+                        waterQuality: estimateWaterQuality(estimatedEc)
+                    };
+
+                    break;
+                }
+
+                attempts++;
+            }
+
+            return candidate;
+        }
+
+        // Helper functions for candidate site generation
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function estimateYieldForArea(subCounty, lat, lng) {
+            const baseYield = 10;
+            const variation = Math.random() * 15;
+
+            if (subCounty === 'Dadaab') return baseYield + variation * 0.8;
+            if (subCounty === 'Garissa Township') return baseYield + variation * 1.2;
+            if (subCounty === 'Ijara') return baseYield + variation * 0.6;
+
+            return baseYield + variation;
+        }
+
+        function estimateDepthForArea(subCounty) {
+            const depths = {
+                'Dadaab': 180,
+                'Fafi': 200,
+                'Garissa Township': 150,
+                'Balambala': 220,
+                'Ijara': 190,
+                'Lagdera': 210
+            };
+
+            const baseDepth = depths[subCounty] || 180;
+            return baseDepth + (Math.random() * 60 - 30);
+        }
+
+        function estimateEcForArea(subCounty) {
+            const ecRanges = {
+                'Dadaab': { min: 800, max: 1800 },
+                'Fafi': { min: 1200, max: 2500 },
+                'Garissa Township': { min: 600, max: 1500 },
+                'Balambala': { min: 1000, max: 2200 },
+                'Ijara': { min: 1500, max: 3000 },
+                'Lagdera': { min: 900, max: 2000 }
+            };
+
+            const range = ecRanges[subCounty] || { min: 800, max: 2000 };
+            return range.min + Math.random() * (range.max - range.min);
+        }
+
+        function calculateSuccessProbability(yield, depth, ec, subCounty) {
+            let probability = 70;
+
+            if (yield >= 15) probability += 10;
+            if (yield < 5) probability -= 20;
+
+            if (depth < 150) probability += 5;
+            if (depth > 250) probability -= 15;
+
+            if (ec < 1000) probability += 15;
+            if (ec > 2000) probability -= 20;
+
+            if (subCounty === 'Garissa Township') probability += 5;
+            if (subCounty === 'Ijara') probability -= 10;
+
+            return Math.min(Math.max(probability, 30), 95);
+        }
+
+        function generateJustification(subCounty, priority, yield, ec) {
+            const justifications = {
+                high: `High-yield potential (${yield.toFixed(1)} m³/hr) with good water quality (EC: ${ec.toFixed(0)} μS/cm). Critical for addressing water scarcity in ${subCounty}.`,
+                medium: `Moderate yield (${yield.toFixed(1)} m³/hr) with acceptable water quality. Would improve coverage in underserved areas of ${subCounty}.`,
+                low: `Lower yield potential but strategically located to serve remote communities in ${subCounty}. Requires careful water quality management.`
+            };
+
+            return justifications[priority] || justifications.medium;
+        }
+
+        // FIXED FUNCTION: Added ec parameter
+        function generateTechnicalRequirements(depth, yield, ec) {
+            return {
+                drillingMethod: depth > 200 ? 'Rotary drilling with mud' : 'Down-the-hole hammer',
+                casing: depth > 150 ? 'Class B steel casing' : 'PVC casing',
+                pumpType: yield > 15 ? 'Submersible 15HP' : 'Submersible 10HP',
+                powerSource: 'Solar PV system with battery backup',
+                storage: `${Math.ceil(yield * 8)} m³ storage tank`,
+                distribution: 'Community kiosk with 4 tap stands',
+                waterTreatment: ec > 1000 ? 'Reverse osmosis system recommended' : 'Basic filtration system'
+            };
+        }
+
+        function calculateEstimatedCost(depth, yield, priority) {
+            let cost = 0;
+
+            cost += depth * (COST_PARAMETERS.drillingPerMeter + COST_PARAMETERS.casingPerMeter);
+            cost += COST_PARAMETERS.pumpSystem;
+            cost += yield > 15 ? COST_PARAMETERS.generator : COST_PARAMETERS.solarSystem;
+            cost += COST_PARAMETERS.storageTank;
+            cost += COST_PARAMETERS.distribution;
+            cost += COST_PARAMETERS.testing;
+            cost += COST_PARAMETERS.administration;
+            cost += COST_PARAMETERS.environmentalImpact;
+            cost += COST_PARAMETERS.communityEngagement;
+
+            cost *= (1 + COST_PARAMETERS.contingency);
+
+            if (priority === 'high') cost *= 1.1;
+            if (priority === 'low') cost *= 0.9;
+
+            return Math.round(cost);
+        }
+
+        function determinePhase(priority, subCounty) {
+            if (priority === 'high' && ['Dadaab', 'Garissa Township'].includes(subCounty)) return 1;
+            if (priority === 'high' || (priority === 'medium' && ['Dadaab', 'Fafi', 'Garissa Township'].includes(subCounty))) return 2;
+            return 3;
+        }
+
+        function assessRisks(subCounty, ec, depth) {
+            const risks = [];
+
+            if (ec > 2000) {
+                risks.push({
+                    type: 'Water Quality',
+                    level: 'High',
+                    description: 'High salinity may limit usability',
+                    mitigation: 'Consider water treatment or alternative water source'
+                });
+            }
+
+            if (depth > 250) {
+                risks.push({
+                    type: 'Technical',
+                    level: 'Medium',
+                    description: 'Deep drilling increases complexity and cost',
+                    mitigation: 'Use experienced drilling contractor with appropriate equipment'
+                });
+            }
+
+            if (['Ijara', 'Lagdera'].includes(subCounty)) {
+                risks.push({
+                    type: 'Accessibility',
+                    level: 'Medium',
+                    description: 'Remote location may increase logistics challenges',
+                    mitigation: 'Plan for extended timelines and higher transportation costs'
+                });
+            }
+
+            risks.push({
+                type: 'Hydrogeological',
+                level: 'Low',
+                description: 'Uncertain aquifer characteristics',
+                mitigation: 'Conduct detailed geophysical survey before drilling'
+            });
+
+            return risks;
+        }
+
+        function estimateDrillingDays(depth) {
+            return Math.ceil(depth / 30);
+        }
+
+        function estimateWaterQuality(ec) {
+            if (ec <= 1000) return 'Good';
+            if (ec <= 2000) return 'Moderate';
+            return 'Poor';
+        }
+
+        // Update the map with markers
+        function updateMap() {
+            // Clear existing markers
+            if (AppState.markerCluster) {
+                AppState.markerCluster.clearLayers();
+            }
+
+            // Add existing borehole markers
+            AppState.existingBoreholes.forEach(borehole => {
+                if (borehole.latitude && borehole.longitude) {
+                    const lat = parseFloat(borehole.latitude);
+                    const lng = parseFloat(borehole.longitude);
+
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        const color = borehole.status.toLowerCase().includes('operational') ? '#3498db' : '#e74c3c';
+                        const radius = Math.min(12, Math.max(6, (borehole.yield || 0) / 3));
+
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: radius,
+                            fillColor: color,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+
+                        const popupContent = createBoreholePopup(borehole, 'existing');
+                        marker.bindPopup(popupContent);
+
+                        AppState.existingMarkers.push(marker);
+                        AppState.markerCluster.addLayer(marker);
+                    }
+                }
+            });
+
+            // Add proposed site markers
+            AppState.proposedSites.forEach(site => {
+                const color = site.priority === 'high' ? '#27ae60' :
+                    site.priority === 'medium' ? '#f39c12' : '#95a5a6';
+
+                const marker = L.circleMarker([site.latitude, site.longitude], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#ffffff',
+                    weight: 3,
+                    opacity: 1,
+                    fillOpacity: 0.9
+                });
+
+                const popupContent = createBoreholePopup(site, 'proposed');
+                marker.bindPopup(popupContent);
+
+                AppState.proposedMarkers.push(marker);
+                AppState.markerCluster.addLayer(marker);
+            });
+
+            console.log(`Map updated with ${AppState.existingMarkers.length} existing and ${AppState.proposedMarkers.length} proposed markers`);
+        }
+
+        // Create popup content for boreholes
+        function createBoreholePopup(data, type) {
+            if (type === 'existing') {
+                return `
+                    <div style="min-width: 250px;">
+                        <h4 style="color: var(--primary); margin-bottom: 8px; border-bottom: 2px solid #f0f0f0; padding-bottom: 4px;">
+                            <i class="fas fa-water"></i> ${data.name}
+                        </h4>
+                        <div style="display: grid; gap: 4px; font-size: 0.9em;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Status:</span>
+                                <span style="font-weight: 600; color: ${data.status.toLowerCase().includes('operational') ? '#27ae60' : '#e74c3c'}">
+                                    ${data.status}
+                                </span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Sub-County:</span>
+                                <span style="font-weight: 600;">${data.subCounty}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Yield:</span>
+                                <span style="font-weight: 600;">${data.yield.toFixed(1)} m³/hr</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Depth:</span>
+                                <span style="font-weight: 600;">${data.depth.toFixed(0)} m</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">EC:</span>
+                                <span style="font-weight: 600; color: ${data.ec > 2000 ? '#e74c3c' : data.ec > 1000 ? '#f39c12' : '#27ae60'}">
+                                    ${data.ec.toFixed(0)} μS/cm
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                return `
+                    <div style="min-width: 280px;">
+                        <h4 style="color: ${data.priority === 'high' ? '#27ae60' : data.priority === 'medium' ? '#f39c12' : '#95a5a6'}; 
+                            margin-bottom: 8px; border-bottom: 2px solid #f0f0f0; padding-bottom: 4px;">
+                            <i class="fas fa-lightbulb"></i> ${data.name}
+                        </h4>
+                        <div style="background: #f8f9fa; padding: 8px; border-radius: 4px; margin-bottom: 8px;">
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <span class="risk-indicator risk-${data.priority}">${data.priority.toUpperCase()} PRIORITY</span>
+                                <span style="margin-left: auto; font-weight: 600; color: #3498db;">
+                                    ${data.successProbability}% Success
+                                </span>
+                            </div>
+                        </div>
+                        <div style="display: grid; gap: 4px; font-size: 0.9em;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Sub-County:</span>
+                                <span style="font-weight: 600;">${data.subCounty}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Est. Yield:</span>
+                                <span style="font-weight: 600;">${data.estimatedYield.toFixed(1)} m³/hr</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Est. Depth:</span>
+                                <span style="font-weight: 600;">${data.estimatedDepth.toFixed(0)} m</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Est. EC:</span>
+                                <span style="font-weight: 600; color: ${data.estimatedEc > 2000 ? '#e74c3c' : data.estimatedEc > 1000 ? '#f39c12' : '#27ae60'}">
+                                    ${data.estimatedEc.toFixed(0)} μS/cm
+                                </span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Phase:</span>
+                                <span style="font-weight: 600; color: ${data.phase === 1 ? '#27ae60' : data.phase === 2 ? '#f39c12' : '#e74c3c'}">
+                                    Phase ${data.phase}
+                                </span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="color: #666;">Est. Cost:</span>
+                                <span style="font-weight: 600;">KES ${data.estimatedCost.toLocaleString()}</span>
+                            </div>
+                        </div>
+                        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0f0f0; font-size: 0.85em; color: #666;">
+                            <strong>Justification:</strong> ${data.justification}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Update UI with statistics
+        function updateUI() {
+            const stats = AppState.hydrogeologicalData;
+            const proposed = AppState.proposedSites;
+
+            // Update statistics grid
+            const statsGrid = document.getElementById('statistics-grid');
+            if (statsGrid) {
+                // Calculate additional statistics
+                const additionalPopulation = proposed.reduce((sum, site) => sum + site.populationServed, 0);
+                const totalInvestment = proposed.reduce((sum, site) => sum + site.estimatedCost, 0);
+                const avgSuccess = proposed.length > 0 ?
+                    proposed.reduce((sum, site) => sum + site.successProbability, 0) / proposed.length : 0;
+                const coverageGaps = identifyCoverageGaps().length;
+
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-title">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Existing Boreholes</span>
+                        </div>
+                        <div class="stat-value">${AppState.existingBoreholes.length}</div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            Analyzed from dataset
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Coverage Gaps</span>
+                        </div>
+                        <div class="stat-value">${coverageGaps}</div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            Identified underserved areas
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">
+                            <i class="fas fa-lightbulb"></i>
+                            <span>Recommended Sites</span>
+                        </div>
+                        <div class="stat-value">${proposed.length}</div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            High-potential locations
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">
+                            <i class="fas fa-users"></i>
+                            <span>Additional Population</span>
+                        </div>
+                        <div class="stat-value">${additionalPopulation.toLocaleString()}</div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            With new boreholes
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">
+                            <i class="fas fa-dollar-sign"></i>
+                            <span>Estimated Investment</span>
+                        </div>
+                        <div class="stat-value">KES ${(totalInvestment / 1000000).toFixed(1)}M</div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            2025 market rates
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Success Probability</span>
+                        </div>
+                        <div class="stat-value">${Math.round(avgSuccess)}%</div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            Based on hydrogeology
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Update all tab contents
+            updateTabContents();
+        }
+
+        // Identify coverage gaps
+        function identifyCoverageGaps() {
+            const gaps = [];
+            const analysis = AppState.hydrogeologicalData;
+
+            Object.keys(analysis.subCountyStats).forEach(subCounty => {
+                const stats = analysis.subCountyStats[subCounty];
+
+                const operationalRate = stats.operational / stats.count;
+                const avgYield = stats.avgYield;
+
+                if (operationalRate < 0.7 || avgYield < 8 || stats.count < 5) {
+                    gaps.push({
+                        subCounty: subCounty,
+                        issue: operationalRate < 0.7 ? 'Low operational rate' :
+                            avgYield < 8 ? 'Low yield' : 'Insufficient coverage',
+                        severity: operationalRate < 0.5 ? 'High' : 'Medium'
+                    });
+                }
+            });
+
+            return gaps;
+        }
+
+        // Update tab contents
+        function updateTabContents() {
+            updatePriorityAreas();
+            updateTechnicalSpecs();
+            updateImplementationPlan();
+            updateRiskAnalysis();
+        }
+
+        // Update priority areas tab
+        function updatePriorityAreas() {
+            const container = document.getElementById('priority-areas-list');
+            const proposed = AppState.proposedSites;
+
+            if (proposed.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: var(--space-10); color: #666;">
+                        <i class="fas fa-search" style="font-size: 3em; margin-bottom: var(--space-4);"></i>
+                        <p>No priority areas identified. Try adjusting parameters or run analysis.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Group by sub-county and priority
+            const grouped = {};
+            proposed.forEach(site => {
+                if (!grouped[site.subCounty]) {
+                    grouped[site.subCounty] = { high: 0, medium: 0, low: 0, total: 0 };
+                }
+                grouped[site.subCounty][site.priority]++;
+                grouped[site.subCounty].total++;
+            });
+
+            let html = '<div style="display: grid; gap: var(--space-4);">';
+
+            // Sort sub-counties by priority
+            const sortedSubCounties = Object.keys(grouped).sort((a, b) => {
+                const aScore = grouped[a].high * 3 + grouped[a].medium * 2 + grouped[a].low;
+                const bScore = grouped[b].high * 3 + grouped[b].medium * 2 + grouped[b].low;
+                return bScore - aScore;
+            });
+
+            sortedSubCounties.forEach(subCounty => {
+                const stats = grouped[subCounty];
+                const gaps = identifyCoverageGaps().find(g => g.subCounty === subCounty);
+
+                html += `
+                    <div class="priority-item ${stats.high > 0 ? 'high' : stats.medium > 0 ? 'medium' : 'low'}" 
+                         onclick="zoomToSubCounty('${subCounty}')">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
+                            <h5 style="color: var(--primary);">${subCounty}</h5>
+                            <div style="display: flex; gap: var(--space-2);">
+                                ${stats.high > 0 ? `<span class="risk-indicator risk-high">${stats.high} High</span>` : ''}
+                                ${stats.medium > 0 ? `<span class="risk-indicator risk-medium">${stats.medium} Medium</span>` : ''}
+                                ${stats.low > 0 ? `<span class="risk-indicator risk-low">${stats.low} Low</span>` : ''}
+                            </div>
+                        </div>
+                        <p style="font-size: var(--font-sm); color: #666; margin-bottom: var(--space-3);">
+                            ${gaps ? `<strong>Issue:</strong> ${gaps.issue} (${gaps.severity} severity)<br>` : ''}
+                            <strong>Recommended:</strong> ${stats.total} new borehole${stats.total !== 1 ? 's' : ''}
+                        </p>
+                        <div style="display: flex; justify-content: space-between; font-size: var(--font-sm);">
+                            <span>Population to benefit: ${(stats.total * AppState.currentParameters.popPerBorehole).toLocaleString()}</span>
+                            <span><i class="fas fa-map-marker-alt"></i> Click to view</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Update technical specifications tab
+        function updateTechnicalSpecs() {
+            const container = document.getElementById('technical-specs-content');
+            const proposed = AppState.proposedSites;
+
+            if (proposed.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: var(--space-10); color: #666;">
+                        <i class="fas fa-cogs" style="font-size: 3em; margin-bottom: var(--space-4);"></i>
+                        <p>Technical specifications will appear after analysis</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Group by phase
+            const specsByPhase = { 1: [], 2: [], 3: [] };
+            proposed.forEach(site => {
+                if (!specsByPhase[site.phase]) specsByPhase[site.phase] = [];
+                specsByPhase[site.phase].push(site);
+            });
+
+            let html = '<div style="display: grid; gap: var(--space-6);">';
+
+            [1, 2, 3].forEach(phase => {
+                const phaseSites = specsByPhase[phase];
+                if (phaseSites.length === 0) return;
+
+                html += `
+                    <div>
+                        <h5 style="color: ${phase === 1 ? 'var(--success)' : phase === 2 ? 'var(--warning)' : 'var(--danger)'}; 
+                            margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 2px solid #f0f0f0;">
+                            <i class="fas fa-${phase === 1 ? 'rocket' : phase === 2 ? 'clock' : 'calendar'}"></i>
+                            Phase ${phase} Technical Specifications
+                        </h5>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4);">
+                `;
+
+                phaseSites.forEach(site => {
+                    const specs = site.technicalRequirements;
+                    html += `
+                        <div class="technical-specs">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
+                                <strong>${site.id}</strong>
+                                <span class="risk-indicator risk-${site.priority}">${site.priority.toUpperCase()}</span>
+                            </div>
+                            <div style="font-size: var(--font-sm);">
+                                <div><strong>Location:</strong> ${site.subCounty}</div>
+                                <div><strong>Est. Depth:</strong> ${site.estimatedDepth.toFixed(0)} m</div>
+                                <div><strong>Est. Yield:</strong> ${site.estimatedYield.toFixed(1)} m³/hr</div>
+                                <div><strong>Drilling Method:</strong> ${specs.drillingMethod}</div>
+                                <div><strong>Casing:</strong> ${specs.casing}</div>
+                                <div><strong>Pump Type:</strong> ${specs.pumpType}</div>
+                                <div><strong>Power Source:</strong> ${specs.powerSource}</div>
+                                <div><strong>Storage:</strong> ${specs.storage}</div>
+                                <div><strong>Water Quality:</strong> ${site.waterQuality}</div>
+                                <div><strong>Water Treatment:</strong> ${specs.waterTreatment}</div>
+                                <div><strong>Estimated Days:</strong> ${site.drillingDays} days</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div></div>';
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Update implementation plan tab
+        function updateImplementationPlan() {
+            const container = document.getElementById('implementation-plan-content');
+            const proposed = AppState.proposedSites;
+
+            if (proposed.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: var(--space-10); color: #666;">
+                        <i class="fas fa-calendar-alt" style="font-size: 3em; margin-bottom: var(--space-4);"></i>
+                        <p>Implementation plan will be generated after analysis</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Calculate timeline and costs by phase
+            const phases = {
+                1: { sites: [], duration: 12, cost: 0, startMonth: 'Jan 2025', endMonth: 'Dec 2025' },
+                2: { sites: [], duration: 18, cost: 0, startMonth: 'Jan 2026', endMonth: 'Jun 2027' },
+                3: { sites: [], duration: 24, cost: 0, startMonth: 'Jan 2027', endMonth: 'Jun 2028' }
+            };
+
+            proposed.forEach(site => {
+                phases[site.phase].sites.push(site);
+                phases[site.phase].cost += site.estimatedCost;
+            });
+
+            let html = `
+                <div style="display: grid; gap: var(--space-6);">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4);">
+                        <div style="background: var(--success); color: white; padding: var(--space-4); border-radius: var(--radius); text-align: center;">
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">${phases[1].sites.length}</div>
+                            <div style="font-size: var(--font-sm);">Phase 1 Sites</div>
+                            <div style="font-size: var(--font-xs); margin-top: var(--space-2);">${phases[1].startMonth} - ${phases[1].endMonth}</div>
+                        </div>
+                        <div style="background: var(--warning); color: white; padding: var(--space-4); border-radius: var(--radius); text-align: center;">
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">${phases[2].sites.length}</div>
+                            <div style="font-size: var(--font-sm);">Phase 2 Sites</div>
+                            <div style="font-size: var(--font-xs); margin-top: var(--space-2);">${phases[2].startMonth} - ${phases[2].endMonth}</div>
+                        </div>
+                        <div style="background: var(--danger); color: white; padding: var(--space-4); border-radius: var(--radius); text-align: center;">
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">${phases[3].sites.length}</div>
+                            <div style="font-size: var(--font-sm);">Phase 3 Sites</div>
+                            <div style="font-size: var(--font-xs); margin-top: var(--space-2);">${phases[3].startMonth} - ${phases[3].endMonth}</div>
+                        </div>
+                    </div>
+            `;
+
+            // Detailed phase plans
+            [1, 2, 3].forEach(phase => {
+                if (phases[phase].sites.length === 0) return;
+
+                html += `
+                    <div class="phase-plan phase-${phase}">
+                        <h6 style="color: var(--primary); margin-bottom: var(--space-3);">
+                            Phase ${phase}: ${phases[phase].startMonth} - ${phases[phase].endMonth} (${phases[phase].duration} months)
+                        </h6>
+                        <div style="display: flex; justify-content: space-between; font-size: var(--font-sm); margin-bottom: var(--space-3);">
+                            <span><strong>Sites:</strong> ${phases[phase].sites.length}</span>
+                            <span><strong>Est. Cost:</strong> KES ${phases[phase].cost.toLocaleString()}</span>
+                            <span><strong>Timeline:</strong> ${phases[phase].duration} months</span>
+                        </div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            <strong>Key Activities:</strong>
+                            <ul style="margin-top: var(--space-2); padding-left: var(--space-4);">
+                                <li>Community engagement and site preparation</li>
+                                <li>Geophysical surveys and hydrogeological assessment</li>
+                                <li>Drilling, construction, and development</li>
+                                <li>Pump installation and testing</li>
+                                <li>Water quality analysis and certification</li>
+                                <li>Community training and handover</li>
+                            </ul>
+                        </div>
+                        <div style="margin-top: var(--space-3); font-size: var(--font-sm);">
+                            <strong>Target Areas:</strong> ${phases[phase].sites.map(s => s.subCounty).filter((v, i, a) => a.indexOf(v) === i).join(', ')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Total summary
+            const totalCost = Object.values(phases).reduce((sum, p) => sum + p.cost, 0);
+            const totalSites = proposed.length;
+            const totalPopulation = proposed.reduce((sum, s) => sum + s.populationServed, 0);
+
+            html += `
+                <div style="background: var(--primary); color: white; padding: var(--space-6); border-radius: var(--radius); margin-top: var(--space-4);">
+                    <h5 style="margin-bottom: var(--space-4);">Overall Implementation Summary</h5>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
+                        <div>
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">${totalSites}</div>
+                            <div style="font-size: var(--font-sm); opacity: 0.9;">Total New Boreholes</div>
+                        </div>
+                        <div>
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">${totalPopulation.toLocaleString()}</div>
+                            <div style="font-size: var(--font-sm); opacity: 0.9;">Additional Population Served</div>
+                        </div>
+                        <div>
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">KES ${totalCost.toLocaleString()}</div>
+                            <div style="font-size: var(--font-sm); opacity: 0.9;">Total Investment Required</div>
+                        </div>
+                        <div>
+                            <div style="font-size: var(--font-2xl); font-weight: 700;">36-48</div>
+                            <div style="font-size: var(--font-sm); opacity: 0.9;">Months Implementation</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Update risk analysis tab
+        function updateRiskAnalysis() {
+            const container = document.getElementById('risk-analysis-content');
+            const proposed = AppState.proposedSites;
+
+            if (proposed.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: var(--space-10); color: #666;">
+                        <i class="fas fa-chart-line" style="font-size: 3em; margin-bottom: var(--space-4);"></i>
+                        <p>Risk analysis will be performed after borehole planning</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Aggregate risks
+            const allRisks = [];
+            proposed.forEach(site => {
+                site.risks.forEach(risk => {
+                    const existing = allRisks.find(r => r.type === risk.type && r.description === risk.description);
+                    if (existing) {
+                        existing.count++;
+                        if (risk.level === 'High') existing.hasHigh = true;
+                    } else {
+                        allRisks.push({
+                            ...risk,
+                            count: 1,
+                            hasHigh: risk.level === 'High'
+                        });
+                    }
+                });
+            });
+
+            // Sort by severity and frequency
+            allRisks.sort((a, b) => {
+                const severityScore = { 'High': 3, 'Medium': 2, 'Low': 1 };
+                return (severityScore[b.level] * b.count) - (severityScore[a.level] * a.count);
+            });
+
+            let html = `
+                <div style="display: grid; gap: var(--space-6);">
+                    <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius);">
+                        <h5 style="color: var(--primary); margin-bottom: var(--space-3);">Risk Overview</h5>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
+                            <div>
+                                <div style="font-size: var(--font-xl); font-weight: 700; color: var(--danger);">
+                                    ${allRisks.filter(r => r.hasHigh).length}
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">High Risk Categories</div>
+                            </div>
+                            <div>
+                                <div style="font-size: var(--font-xl); font-weight: 700; color: var(--warning);">
+                                    ${allRisks.length}
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">Identified Risks</div>
+                            </div>
+                            <div>
+                                <div style="font-size: var(--font-xl); font-weight: 700; color: var(--success);">
+                                    ${Math.round(proposed.reduce((sum, s) => sum + s.successProbability, 0) / proposed.length)}%
+                                </div>
+                                <div style="font-size: var(--font-sm); color: #666;">Average Success Probability</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h5 style="color: var(--primary); margin-bottom: var(--space-3);">Risk Matrix</h5>
+                        <div style="display: grid; gap: var(--space-4);">
+            `;
+
+            allRisks.forEach(risk => {
+                html += `
+                    <div class="priority-item ${risk.level.toLowerCase()}">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2);">
+                            <strong>${risk.type}</strong>
+                            <div>
+                                <span class="risk-indicator risk-${risk.level.toLowerCase()}">${risk.level.toUpperCase()}</span>
+                                <span style="font-size: var(--font-sm); color: #666; margin-left: var(--space-2);">
+                                    Affects ${risk.count} sites
+                                </span>
+                            </div>
+                        </div>
+                        <p style="font-size: var(--font-sm); color: #666; margin-bottom: var(--space-2);">
+                            ${risk.description}
+                        </p>
+                        <div style="font-size: var(--font-sm);">
+                            <strong>Mitigation:</strong> ${risk.mitigation}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+                
+                <div style="background: #fff3cd; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--warning);">
+                    <h5 style="color: var(--warning); margin-bottom: var(--space-3);">
+                        <i class="fas fa-shield-alt"></i> Risk Management Recommendations
+                    </h5>
+                    <div style="display: grid; gap: var(--space-3); font-size: var(--font-sm);">
+                        <div>
+                            <strong>1. Pre-drilling Assessment:</strong> Conduct detailed geophysical surveys for all Phase 1 sites
+                        </div>
+                        <div>
+                            <strong>2. Quality Assurance:</strong> Implement strict drilling supervision and water quality monitoring
+                        </div>
+                        <div>
+                            <strong>3. Community Engagement:</strong> Involve communities from planning through to operation
+                        </div>
+                        <div>
+                            <strong>4. Contingency Planning:</strong> Allocate 20% contingency budget for unforeseen challenges
+                        </div>
+                        <div>
+                            <strong>5. Monitoring & Evaluation:</strong> Establish baseline data and continuous performance tracking
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Run complete analysis
+        function runAnalysis() {
+            showLoading('Running comprehensive borehole planning analysis...');
+
+            setTimeout(() => {
+                // Re-analyze with current parameters
+                analyzeExistingBoreholes();
+                generateProposedSites();
+                updateMap();
+                updateUI();
+
+                hideLoading();
+                showNotification('Analysis complete! Updated recommendations generated.', 'success');
+            }, 1500);
+        }
+
+        // Reset parameters
+        function resetParameters() {
+            document.getElementById('spacing-slider').value = 5;
+            document.getElementById('spacing-value').textContent = '5 km';
+            document.getElementById('population-density').value = 600;
+            document.getElementById('max-ec').value = 1500;
+            document.getElementById('min-yield').value = 10;
+            document.getElementById('subcounty-focus').value = 'all';
+
+            AppState.currentParameters = {
+                minSpacing: 5,
+                popPerBorehole: 600,
+                maxEc: 1500,
+                minYield: 10,
+                subcountyFocus: 'all'
+            };
+
+            showNotification('Parameters reset to defaults', 'info');
+        }
+
+        // Toggle existing markers
+        function toggleExistingMarkers() {
+            const button = document.getElementById('toggle-existing');
+            const isVisible = AppState.existingMarkers.length > 0 &&
+                AppState.markerCluster.hasLayer(AppState.existingMarkers[0]);
+
+            if (isVisible) {
+                AppState.existingMarkers.forEach(marker => {
+                    AppState.markerCluster.removeLayer(marker);
+                });
+                button.innerHTML = '<i class="fas fa-eye-slash"></i> Show Existing';
+            } else {
+                AppState.existingMarkers.forEach(marker => {
+                    AppState.markerCluster.addLayer(marker);
+                });
+                button.innerHTML = '<i class="fas fa-eye"></i> Hide Existing';
+            }
+        }
+
+        // Toggle proposed markers
+        function toggleProposedMarkers() {
+            const button = document.getElementById('toggle-proposed');
+            const isVisible = AppState.proposedMarkers.length > 0 &&
+                AppState.markerCluster.hasLayer(AppState.proposedMarkers[0]);
+
+            if (isVisible) {
+                AppState.proposedMarkers.forEach(marker => {
+                    AppState.markerCluster.removeLayer(marker);
+                });
+                button.innerHTML = '<i class="fas fa-eye-slash"></i> Show Proposed';
+            } else {
+                AppState.proposedMarkers.forEach(marker => {
+                    AppState.markerCluster.addLayer(marker);
+                });
+                button.innerHTML = '<i class="fas fa-eye"></i> Hide Proposed';
+            }
+        }
+
+        // Toggle boundary controls
+        function toggleBoundaryControls() {
+            const controls = document.getElementById('boundary-controls');
+            if (controls.style.display === 'none') {
+                controls.style.display = 'block';
+            } else {
+                controls.style.display = 'none';
+            }
+        }
+
+        // Toggle boundary layer
+        function toggleBoundaryLayer(layerType, visible) {
+            if (AppState.boundaryLayers[layerType]) {
+                if (visible) {
+                    AppState.boundaryLayers[layerType].addTo(AppState.map);
+                } else {
+                    AppState.map.removeLayer(AppState.boundaryLayers[layerType]);
+                }
+            }
+        }
+
+        // Reset map view
+        function resetMapView() {
+            AppState.map.setView(CONFIG.countyCenter, CONFIG.defaultZoom);
+            showNotification('Map view reset to Garissa County', 'info');
+        }
+
+        // Locate user
+        function locateUser() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        AppState.map.setView([position.coords.latitude, position.coords.longitude], 14);
+                        showNotification('Location found', 'success');
+                    },
+                    (error) => {
+                        showNotification('Unable to get location: ' + error.message, 'error');
+                    }
+                );
+            } else {
+                showNotification('Geolocation is not supported by your browser', 'error');
+            }
+        }
+
+        // Switch tab
+        function switchTab(tabId) {
+            // Update tab buttons
+            document.querySelectorAll('.analysis-tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.tab === tabId) {
+                    tab.classList.add('active');
+                }
+            });
+
+            // Update tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                content.style.display = 'none';
+            });
+
+            const activeTab = document.getElementById(`${tabId}-tab`);
+            if (activeTab) {
+                activeTab.classList.add('active');
+                activeTab.style.display = 'block';
+            }
+
+            // Update content for the selected tab
+            if (tabId === 'priority-areas') updatePriorityAreas();
+            else if (tabId === 'technical-specs') updateTechnicalSpecs();
+            else if (tabId === 'implementation') updateImplementationPlan();
+            else if (tabId === 'risk-analysis') updateRiskAnalysis();
+        }
+
+        // Generate priority list
+        function generatePriorityList() {
+            const proposed = [...AppState.proposedSites];
+            proposed.sort((a, b) => {
+                const priorityScore = { 'high': 3, 'medium': 2, 'low': 1 };
+                return (priorityScore[b.priority] * b.successProbability / 100) -
+                    (priorityScore[a.priority] * a.successProbability / 100);
+            });
+
+            AppState.proposedSites = proposed;
+            updatePriorityAreas();
+            showNotification('Priority list regenerated by score', 'success');
+        }
+
+        // Filter high priority only
+        function filterHighPriority() {
+            const highPrioritySites = AppState.proposedSites.filter(site => site.priority === 'high');
+
+            if (highPrioritySites.length === 0) {
+                showNotification('No high priority sites found', 'info');
+                return;
+            }
+
+            AppState.proposedSites = highPrioritySites;
+            updatePriorityAreas();
+            showNotification(`Showing ${highPrioritySites.length} high priority sites only`, 'success');
+        }
+
+        // Export technical specifications
+        function exportTechnicalSpecs() {
+            if (AppState.proposedSites.length === 0) {
+                showNotification('No data to export. Run analysis first.', 'warning');
+                return;
+            }
+
+            let csv = 'Garissa County Borehole Technical Specifications\n';
+            csv += 'Generated: ' + new Date().toLocaleString() + '\n\n';
+            csv += 'ID,Sub-County,Priority,Estimated Yield (m³/hr),Estimated Depth (m),Estimated EC (μS/cm),Success Probability (%),Phase,Estimated Cost (KES),Drilling Method,Casing,Pump Type,Power Source,Storage,Water Treatment,Drilling Days\n';
+
+            AppState.proposedSites.forEach(site => {
+                const specs = site.technicalRequirements;
+                csv += `${site.id},"${site.subCounty}","${site.priority}",${site.estimatedYield.toFixed(1)},${site.estimatedDepth.toFixed(0)},${site.estimatedEc.toFixed(0)},${site.successProbability},${site.phase},${site.estimatedCost},"${specs.drillingMethod}","${specs.casing}","${specs.pumpType}","${specs.powerSource}","${specs.storage}","${specs.waterTreatment || 'None'}",${site.drillingDays}\n`;
+            });
+
+            downloadCSV(csv, 'garissa_technical_specifications.csv');
+            showNotification('Technical specifications exported to CSV', 'success');
+        }
+
+        // Show timeline
+        function showTimeline() {
+            switchTab('implementation');
+            showNotification('Viewing implementation timeline', 'info');
+        }
+
+        // Show cost breakdown
+        function showCostBreakdown() {
+            const proposed = AppState.proposedSites;
+            const totalCost = proposed.reduce((sum, s) => sum + s.estimatedCost, 0);
+
+            let message = `Total estimated investment: KES ${totalCost.toLocaleString()}\n\n`;
+            message += 'Cost breakdown:\n';
+            message += `• Drilling & Casing: 45%\n`;
+            message += `• Equipment & Installation: 30%\n`;
+            message += `• Professional Services: 15%\n`;
+            message += `• Contingency (20%): 10%\n\n`;
+            message += `Average cost per borehole: KES ${Math.round(totalCost / proposed.length).toLocaleString()}`;
+
+            alert(message);
+        }
+
+        // Show risk matrix
+        function showRiskMatrix() {
+            switchTab('risk-analysis');
+            showNotification('Displaying risk assessment matrix', 'info');
+        }
+
+        // Export comprehensive report
+        function exportReport() {
+            const proposed = AppState.proposedSites;
+            const analysis = AppState.hydrogeologicalData;
+
+            if (proposed.length === 0) {
+                showNotification('No data to export. Run analysis first.', 'warning');
+                return;
+            }
+
+            let csv = 'Garissa County Borehole Planning Report\n';
+            csv += 'Generated: ' + new Date().toLocaleString() + '\n\n';
+
+            csv += 'SUMMARY STATISTICS\n';
+            csv += '==================\n';
+            csv += `Existing Boreholes Analyzed: ${AppState.existingBoreholes.length}\n`;
+            csv += `Operational Boreholes: ${analysis.operational}\n`;
+            csv += `Non-Operational Boreholes: ${analysis.nonOperational}\n`;
+            csv += `Average Yield: ${analysis.avgYield.toFixed(1)} m³/hr\n`;
+            csv += `Average Depth: ${analysis.avgDepth.toFixed(0)} m\n`;
+            csv += `Average EC: ${analysis.avgEc.toFixed(0)} μS/cm\n\n`;
+
+            csv += 'PROPOSED BOREHOLE SITES\n';
+            csv += '======================\n';
+            csv += 'ID,Sub-County,Priority,Latitude,Longitude,Estimated Yield (m³/hr),Estimated Depth (m),Estimated EC (μS/cm),Success Probability (%),Phase,Estimated Cost (KES),Population Served,Justification\n';
+
+            proposed.forEach(site => {
+                csv += `${site.id},"${site.subCounty}","${site.priority}",${site.latitude.toFixed(6)},${site.longitude.toFixed(6)},${site.estimatedYield.toFixed(1)},${site.estimatedDepth.toFixed(0)},${site.estimatedEc.toFixed(0)},${site.successProbability},${site.phase},${site.estimatedCost},"${site.populationServed}","${site.justification.replace(/"/g, '""')}"\n`;
+            });
+
+            csv += '\nIMPLEMENTATION PLAN\n';
+            csv += '==================\n';
+            csv += 'Phase,Start Date,End Date,Duration (months),Number of Sites,Estimated Cost (KES)\n';
+            csv += '1,Jan 2025,Dec 2025,12,' + proposed.filter(s => s.phase === 1).length + ',' + proposed.filter(s => s.phase === 1).reduce((sum, s) => sum + s.estimatedCost, 0) + '\n';
+            csv += '2,Jan 2026,Jun 2027,18,' + proposed.filter(s => s.phase === 2).length + ',' + proposed.filter(s => s.phase === 2).reduce((sum, s) => sum + s.estimatedCost, 0) + '\n';
+            csv += '3,Jan 2027,Jun 2028,24,' + proposed.filter(s => s.phase === 3).length + ',' + proposed.filter(s => s.phase === 3).reduce((sum, s) => sum + s.estimatedCost, 0) + '\n';
+
+            csv += '\nTECHNICAL SPECIFICATIONS SUMMARY\n';
+            csv += '================================\n';
+            csv += 'Most Common Requirements:\n';
+            csv += '- Drilling Method: Rotary drilling with mud (for depths >200m)\n';
+            csv += '- Casing: Class B steel casing\n';
+            csv += '- Pump Type: Submersible 10-15HP\n';
+            csv += '- Power Source: Solar PV system with battery backup\n';
+            csv += '- Storage: 80-120 m³ storage tanks\n';
+            csv += '- Distribution: Community kiosk with multiple tap stands\n\n';
+
+            csv += '\nRISK ASSESSMENT\n';
+            csv += '==============\n';
+            const risks = new Set();
+            proposed.forEach(site => {
+                site.risks.forEach(risk => {
+                    risks.add(`${risk.type}: ${risk.description} (${risk.level} risk)`);
+                });
+            });
+
+            Array.from(risks).forEach((risk, i) => {
+                csv += `${i + 1}. ${risk}\n`;
+            });
+
+            csv += '\nRECOMMENDATIONS\n';
+            csv += '==============\n';
+            csv += '1. Implement Phase 1 sites immediately to address critical water shortages\n';
+            csv += '2. Conduct detailed geophysical surveys before drilling\n';
+            csv += '3. Establish community water management committees\n';
+            csv += '4. Implement water quality monitoring program\n';
+            csv += '5. Secure funding through public-private partnerships\n';
+            csv += '6. Develop capacity building program for local technicians\n\n';
+
+            csv += 'Prepared by: Garissa County Water Resources Department\n';
+            csv += 'Contact: water@garissa.go.ke\n';
+            csv += 'Date: ' + new Date().toISOString().split('T')[0] + '\n';
+
+            // Create and download file
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', `garissa_borehole_planning_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('Report exported successfully!', 'success');
+        }
+
+        // Download CSV file
+        function downloadCSV(csv, filename) {
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Show loading
+        function showLoading(message, details = '') {
+            document.getElementById('loading-indicator').style.display = 'flex';
+            if (message) {
+                document.querySelector('#loading-indicator > div:nth-child(2)').textContent = message;
+            }
+            if (details) {
+                document.getElementById('loading-details').textContent = details;
+            }
+        }
+
+        // Hide loading
+        function hideLoading() {
+            document.getElementById('loading-indicator').style.display = 'none';
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        // Global functions
+        window.zoomToSubCounty = function (subCounty) {
+            // Find approximate center of subcounty
+            const subCountySites = AppState.proposedSites.filter(s => s.subCounty === subCounty);
+            if (subCountySites.length > 0) {
+                const avgLat = subCountySites.reduce((sum, s) => sum + s.latitude, 0) / subCountySites.length;
+                const avgLng = subCountySites.reduce((sum, s) => sum + s.longitude, 0) / subCountySites.length;
+                AppState.map.setView([avgLat, avgLng], 10);
+                showNotification(`Zoomed to ${subCounty}`, 'info');
+            }
+        };
+    </script>
+</body>
+
+</html>

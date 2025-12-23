@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garissa County Groundwater Analysis | Water Resources Management</title>
+
+    <!-- External CSS Libraries -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.css" />
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/2.0.0/Control.FullScreen.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-search@2.9.0/dist/leaflet-search.min.css" />
+
+    <!-- Internal Styles -->
+    <style>
+        /* GARISSA COUNTY THEME */
+        :root {
+            --primary: #1e6b52;
+            --primary-light: #2a8c6c;
+            --secondary: #d4a017;
+            --accent: #e67e22;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --info: #3498db;
+            --dark-blue: #2c3e50;
+            --light-blue: #85c1e9;
+            --dark: #1a252f;
+            --light: #f8f9fa;
+            --sand: #f7dc6f;
+            --earth: #8b4513;
+            --water: #5dade2;
+
+            /* Typography */
+            --font-xs: 0.625rem;
+            --font-sm: 0.75rem;
+            --font-base: 0.875rem;
+            --font-md: 0.9375rem;
+            --font-lg: 1rem;
+            --font-xl: 1.125rem;
+            --font-2xl: 1.25rem;
+            --font-3xl: 1.5rem;
+            --font-4xl: 1.75rem;
+
+            /* Spacing */
+            --space-0: 0rem;
+            --space-1: 0.125rem;
+            --space-2: 0.25rem;
+            --space-3: 0.375rem;
+            --space-4: 0.5rem;
+            --space-5: 0.625rem;
+            --space-6: 0.75rem;
+            --space-7: 0.875rem;
+            --space-8: 1rem;
+            --space-9: 1.25rem;
+            --space-10: 1.5rem;
+
+            /* Design Elements */
+            --radius-sm: 0.25rem;
+            --radius: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: var(--font-base);
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            overflow-x: hidden;
+        }
+
+        /* Dashboard Container */
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary) 0%, #1a4d3e 100%);
+            color: white;
+            padding: var(--space-8);
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            margin-bottom: var(--space-10);
+            padding-bottom: var(--space-6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-xl);
+            color: var(--primary);
+        }
+
+        .sidebar-header-content h1 {
+            font-size: var(--font-lg);
+            font-weight: 700;
+            color: white;
+            margin-bottom: var(--space-1);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            margin-bottom: var(--space-10);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: var(--space-8);
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--secondary);
+        }
+
+        .page-title-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: var(--font-xl);
+        }
+
+        /* Compact Statistics Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .stat-item {
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--primary);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-value {
+            font-size: var(--font-2xl);
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: var(--space-1);
+        }
+
+        /* Enhanced Filters Bar */
+        .filters-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            margin-bottom: var(--space-6);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            box-shadow: var(--shadow);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-size: var(--font-sm);
+            color: #666;
+            margin-bottom: var(--space-2);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .filter-control {
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid #ddd;
+            border-radius: var(--radius);
+            font-size: var(--font-sm);
+            background: white;
+            transition: border-color 0.3s ease;
+        }
+
+        .filter-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(30, 107, 82, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: var(--space-2);
+            align-items: flex-end;
+        }
+
+        /* Full Width Map Container */
+        .full-map-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            height: calc(100vh - 320px);
+            position: relative;
+            margin-bottom: var(--space-6);
+        }
+
+        #main-map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Map Controls */
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+
+        .map-control-btn {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: none;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            color: var(--dark);
+        }
+
+        .map-control-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Boundary Layer Controls */
+        .boundary-controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            min-width: 200px;
+        }
+
+        .boundary-header {
+            font-weight: 600;
+            margin-bottom: var(--space-3);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .boundary-checkbox {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-2);
+            padding: var(--space-2) 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .boundary-checkbox:last-child {
+            border-bottom: none;
+        }
+
+        .boundary-color {
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid #ddd;
+        }
+
+        /* Map Legend – compact and slightly left */
+        .map-legend {
+            position: absolute;
+            bottom: 16px;
+            right: 10px;              /* pushed left */
+            background: #ffffff;
+            padding: 10px 12px;       /* reduced size */
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            z-index: 1000;
+            max-width: 210px;         /* smaller width */
+            font-size: 13px;
+        }
+
+
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            margin-bottom: var(--space-2);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            border-radius: var(--radius-lg);
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f0f0f0;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-4);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: var(--space-4) var(--space-6);
+            border-radius: var(--radius);
+            color: white;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        .notification.info {
+            background: var(--info);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: var(--radius);
+            padding: var(--space-2);
+            margin-bottom: var(--space-6);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab {
+            flex: 1;
+            padding: var(--space-4);
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Analysis Cards */
+        .analysis-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .analysis-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--primary);
+            cursor: pointer;
+        }
+
+        .analysis-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Data Table */
+        .data-table-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow-lg);
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: var(--primary);
+            color: white;
+            padding: var(--space-4);
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table td {
+            padding: var(--space-4);
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: var(--space-3) var(--space-6);
+            border-radius: var(--radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--font-sm);
+        }
+
+        /* Search Box */
+        .search-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: white;
+            padding: var(--space-2);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            min-width: 300px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid #ddd;
+            border-radius: var(--radius);
+            font-size: var(--font-sm);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 250px;
+            }
+
+            .main-content {
+                margin-left: 250px;
+                width: calc(100% - 250px);
+            }
+
+            .filters-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .full-map-container {
+                height: 500px;
+            }
+
+            .filters-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .boundary-controls {
+                display: none;
+            }
+
+            .search-container {
+                width: 90%;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .top-bar {
+                flex-direction: column;
+                gap: var(--space-4);
+            }
+
+            .stats-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .full-map-container {
+                height: 400px;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+
+        /* Popup Styles */
+        .boundary-popup {
+            min-width: 200px;
+        }
+
+        .boundary-popup h4 {
+            color: var(--primary);
+            margin-bottom: var(--space-3);
+            padding-bottom: var(--space-2);
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .boundary-popup .details {
+            display: grid;
+            gap: var(--space-2);
+        }
+
+        .boundary-popup .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .boundary-popup .detail-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .boundary-popup .detail-value {
+            font-weight: 600;
+            color: var(--dark);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-header-icon">
+                    <i class="fas fa-water"></i>
+                </div>
+                <div class="sidebar-header-content">
+                    <h1>Garissa Water Resources</h1>
+                    <p style="font-size: var(--font-sm); opacity: 0.9;">Comprehensive Analysis Dashboard</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard Overview</span>
+                </a>
+                <a href="water-points.html" class="nav-item" data-page="water-points">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Water Points Analysis</span>
+                </a>
+                <a href="borehole-planning.html" class="nav-item" data-page="borehole-planning">
+                    <i class="fas fa-hard-hat"></i>
+                    <span>Borehole Planning</span>
+                </a>
+                <a href="water-quality.html" class="nav-item" data-page="water-quality">
+                    <i class="fas fa-flask"></i>
+                    <span>Water Quality</span>
+                </a>
+                <a href="cost-analysis.html" class="nav-item" data-page="cost-analysis">
+                    <i class="fas fa-calculator"></i>
+                    <span>Cost Analysis</span>
+                </a>
+                <a href="suitability.html" class="nav-item active" data-page="suitability">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Suitability Mapping</span>
+                </a>
+            
+            </nav>
+
+            <div style="margin-top: auto; padding-top: var(--space-8); border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);">
+                    <i class="fas fa-database" style="color: var(--secondary);"></i>
+                    <span style="font-size: var(--font-sm);">Data Sources:</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Acacia Water Data</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Merti Database 2016</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Garissa County Data</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: var(--space-6);">
+                    <div class="page-title-icon">
+                        <i class="fas fa-tint"></i>
+                    </div>
+                    <div>
+                        <h2 style="color: var(--primary); margin-bottom: var(--space-1);">
+                            Garissa County Groundwater Analysis
+                        </h2>
+                        <p style="color: #666;">
+                            Comprehensive monitoring and management of water resources in Garissa County
+                        </p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-4);">
+                    <button class="btn btn-primary" id="refresh-data">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+                    </button>
+                    <button class="btn btn-secondary" id="export-report">
+                        <i class="fas fa-download"></i>
+                        Export
+                    </button>
+                </div>
+            </div>
+
+            <!-- Compact, One-Line Statistics Bar (Taller) -->
+            <div class="stats-bar" style="
+                    display:flex;
+                    gap:16px;
+                    padding:16px 16px;      /* ↑ more vertical padding */
+                    font-size:14px;
+                    align-items:center;
+                    flex-wrap:nowrap;
+                    min-height:64px;       /* ↑ taller bar */
+                 ">
+            
+                <div class="stat-item" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-map-marker-alt" style="font-size:16px; color:#0d6efd;"></i>
+                    <span id="total-water-points" style="font-weight:600;">0</span>
+                    <span style="color:#555;">Total Points (Garissa)</span>
+                </div>
+            
+                <div class="stat-item" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-check-circle" style="font-size:16px; color:#198754;"></i>
+                    <span id="active-boreholes" style="font-weight:600;">0</span>
+                    <span style="color:#555;">Active Boreholes</span>
+                </div>
+            
+                <div class="stat-item" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-tint" style="font-size:16px; color:#ffc107;"></i>
+                    <span id="avg-yield" style="font-weight:600;">0 m³/hr</span>
+                    <span style="color:#555;">Avg Yield</span>
+                </div>
+            
+                <div class="stat-item" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-ruler-vertical" style="font-size:16px; color:#0dcaf0;"></i>
+                    <span id="avg-depth" style="font-weight:600;">0 m</span>
+                    <span style="color:#555;">Avg Depth</span>
+                </div>
+            
+                <div class="stat-item" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-users" style="font-size:16px; color:#6f42c1;"></i>
+                    <span id="coverage-rate" style="font-weight:600;">0%</span>
+                    <span style="color:#555;">Coverage</span>
+                </div>
+            
+                <div class="stat-item" style="display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-exclamation-triangle" style="font-size:16px; color:#dc3545;"></i>
+                    <span id="salinity-rate" style="font-weight:600;">0%</span>
+                    <span style="color:#555;">High Salinity</span>
+                </div>
+            
+            </div>
+
+
+            <!-- Enhanced Filters Bar -->
+            <div class="filters-bar">
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-filter"></i>
+                        Water Point Status
+                    </label>
+                    <select class="filter-control" id="status-filter">
+                        <option value="all">All Status</option>
+                        <option value="Operational">Operational</option>
+                        <option value="Non-operational">Non-operational</option>
+                        <option value="Temporarily non-operational">Temporarily non-operational</option>
+                        <option value="Unknown">Unknown</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-water"></i>
+                        Water Point Type
+                    </label>
+                    <select class="filter-control" id="type-filter">
+                        <option value="all">All Types</option>
+                        <option value="Borehole">Boreholes</option>
+                        <option value="Shallow Well">Shallow Wells</option>
+                        <option value="Spring">Springs</option>
+                        <option value="Water Point">Water Points</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-map"></i>
+                        Sub-County
+                    </label>
+                    <select class="filter-control" id="subcounty-filter">
+                        <option value="all">All Sub-Counties</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-ruler"></i>
+                        Yield Range (m³/hr)
+                    </label>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <span style="font-size: var(--font-xs);">0</span>
+                        <input type="range" id="yield-range" min="0" max="50" value="50" style="flex: 1;">
+                        <span id="yield-value"
+                            style="font-size: var(--font-sm); font-weight: 500; min-width: 40px; text-align: center;">50+</span>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-flask"></i>
+                        Water Quality
+                    </label>
+                    <select class="filter-control" id="quality-filter">
+                        <option value="all">All Quality</option>
+                        <option value="Good">Good</option>
+                        <option value="Moderate">Moderate</option>
+                        <option value="Poor">Poor</option>
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button class="btn btn-primary btn-sm" id="apply-filters">
+                        <i class="fas fa-check"></i> Apply
+                    </button>
+                    <button class="btn btn-sm" id="clear-filters" style="background: #f8f9fa;">
+                        <i class="fas fa-redo"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div id="dashboard-content">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" data-tab="map">
+                        <i class="fas fa-map"></i> Interactive Map
+                    </div>
+                    <div class="tab" data-tab="analysis">
+                        <i class="fas fa-chart-bar"></i> Data Analysis
+                    </div>
+                    <!--
+                    <div class="tab" data-tab="planning">
+                        <i class="fas fa-hard-hat"></i> Planning Tools
+                    </div>-->
+                </div>
+
+                <!-- Map Tab -->
+                <div id="map-tab" class="tab-content active">
+                    <div class="full-map-container">
+                        <div id="main-map"></div>
+                        <div class="loading-overlay" id="map-loading">
+                            <div class="loading-spinner"></div>
+                            <div style="color: var(--primary); font-weight: 500;">Loading Garissa water data...</div>
+                        </div>
+
+                        <!-- Search Box -->
+                        <div class="search-container">
+                            <input type="text" class="search-input" id="map-search"
+                                placeholder="Search water points, locations...">
+                        </div>
+
+                        <!-- Boundary Layer Controls -->
+                        <div class="boundary-controls">
+                            <div class="boundary-header">
+                                <i class="fas fa-layer-group"></i>
+                                Boundary Layers
+                            </div>
+                            <div class="boundary-checkbox">
+                                <div class="boundary-color" style="background-color: #1e6b52; opacity: 0.3;"></div>
+                                <span>County Boundary</span>
+                                <input type="checkbox" id="toggle-county" checked style="margin-left: auto;">
+                            </div>
+                            <div class="boundary-checkbox">
+                                <div class="boundary-color" style="background-color: #3498db; opacity: 0.2;"></div>
+                                <span>Sub-County Boundaries</span>
+                                <input type="checkbox" id="toggle-subcounty" style="margin-left: auto;">
+                            </div>
+                            <div class="boundary-checkbox">
+                                <div class="boundary-color" style="background-color: #9b59b6; opacity: 0.1;"></div>
+                                <span>Ward Boundaries</span>
+                                <input type="checkbox" id="toggle-wards" style="margin-left: auto;">
+                            </div>
+                        </div>
+
+                        <!-- Map Controls -->
+                        <div class="map-controls">
+                            <button class="map-control-btn" id="reset-view" title="Reset View">
+                                <i class="fas fa-globe-africa"></i>
+                            </button>
+                            <button class="map-control-btn" id="locate-me" title="Locate Me">
+                                <i class="fas fa-location-arrow"></i>
+                            </button>
+                            <button class="map-control-btn" id="fullscreen" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                            <button class="map-control-btn" id="measure-distance" title="Measure Distance">
+                                <i class="fas fa-ruler"></i>
+                            </button>
+                        </div>
+
+                        <!-- Legend -->
+                        <div class="map-legend">
+                            <div style="font-weight:600; margin-bottom:8px; color:var(--primary); font-size:13.5px;">
+                                <i class="fas fa-legend"></i> Map Legend
+                            </div>
+
+                            <div id="legend-content">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Map Information Panel -->
+                    <div
+                        style="background: white; border-radius: var(--radius-lg); padding: var(--space-4); margin-top: var(--space-6); box-shadow: var(--shadow);">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                            <h4 style="color: var(--primary);">
+                                <i class="fas fa-info-circle"></i> Map Information
+                            </h4>
+                            <button class="btn btn-sm" id="toggle-info" style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-up"></i>
+                            </button>
+                        </div>
+                        <div id="map-info-content">
+                            <div
+                                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">
+                                <div>
+                                    <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">Visible
+                                        Points</div>
+                                    <div style="font-size: var(--font-2xl); font-weight: 700; color: var(--primary);"
+                                        id="visible-points">0</div>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">Current
+                                        View Area</div>
+                                    <div style="font-size: var(--font-lg); font-weight: 600; color: var(--dark);"
+                                        id="view-area">Loading...</div>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 500; color: #666; margin-bottom: var(--space-2);">Active
+                                        Layers</div>
+                                    <div style="font-size: var(--font-lg); font-weight: 600; color: var(--dark);"
+                                        id="active-layers">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Tab -->
+                <div id="analysis-tab" class="tab-content" style="display: none;">
+                    <div class="analysis-cards">
+                        <div class="analysis-card" onclick="showDetailedAnalysis('water-points')">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--primary); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--primary); margin-bottom: var(--space-1);">
+                                        Water Points Analysis
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Operational status, types, and distribution analysis
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="water-points-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="analysis-card" onclick="showDetailedAnalysis('water-quality')">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--info); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-flask"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--info); margin-bottom: var(--space-1);">
+                                        Water Quality Analysis
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        EC, TDS, salinity, chloride, and fluoride levels
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="quality-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--primary);">Water Point Status Distribution</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="pie" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="doughnut" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="status-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--primary);">Yield Distribution (m³/hr)</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="bar" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="line" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="yield-distribution-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Table -->
+                    <div class="data-table-container">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
+                            <h4 style="color: var(--primary);">
+                                <i class="fas fa-table"></i> Water Points Data
+                            </h4>
+                            <div style="display: flex; gap: var(--space-2);">
+                                <button class="btn btn-primary btn-sm" id="export-table">
+                                    <i class="fas fa-download"></i> Export CSV
+                                </button>
+                                <button class="btn btn-sm" style="background: #f8f9fa;"
+                                    onclick="showAddWaterPointModal()">
+                                    <i class="fas fa-plus"></i> Add New
+                                </button>
+                            </div>
+                        </div>
+                        <table class="data-table" id="water-points-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Location</th>
+                                    <th>Sub-County</th>
+                                    <th>Status</th>
+                                    <th>Type</th>
+                                    <th>Yield (m³/hr)</th>
+                                    <th>Depth (m)</th>
+                                    <th>EC (μS/cm)</th>
+                                    <th>Water Quality</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <!-- Will be populated dynamically -->
+                            </tbody>
+                        </table>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4);">
+                            <div style="font-size: var(--font-sm); color: #666;">
+                                Showing <span id="table-start">1</span>-<span id="table-end">10</span> of <span
+                                    id="table-total">0</span> records
+                            </div>
+                            <div style="display: flex; gap: var(--space-2);">
+                                <button class="btn btn-sm" id="prev-page" disabled style="background: #f8f9fa;">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <span style="padding: var(--space-2) var(--space-4); font-size: var(--font-sm);">Page
+                                    <span id="current-page">1</span></span>
+                                <button class="btn btn-sm" id="next-page" disabled style="background: #f8f9fa;">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Planning Tab -->
+                <div id="planning-tab" class="tab-content" style="display: none;">
+                    <div class="analysis-card">
+                        <div
+                            style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                            <div
+                                style="width: 50px; height: 50px; background: var(--warning); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                <i class="fas fa-hard-hat"></i>
+                            </div>
+                            <div>
+                                <h4 style="color: var(--warning); margin-bottom: var(--space-1);">
+                                    Borehole Planning Tool
+                                </h4>
+                                <p style="color: #666; font-size: var(--font-sm);">
+                                    Determine optimal locations for new boreholes
+                                </p>
+                            </div>
+                        </div>
+                        <div id="borehole-planning-content">
+                            <!-- Will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://unpkg.com/leaflet-search@2.9.0/dist/leaflet-search.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <!-- Main Application Script -->
+    <script>
+        // GARISSA COUNTY GROUNDWATER ANALYSIS SYSTEM - ENHANCED VERSION
+
+        // Application Configuration
+        const Config = {
+            mapCenter: [0.5, 39.5],
+            mapZoom: 8,
+            colors: {
+                operational: '#27ae60',
+                nonOperational: '#e74c3c',
+                temporarilyNonOperational: '#f39c12',
+                unknown: '#95a5a6'
+            },
+            boundaryColors: {
+                county: '#1e6b52',
+                subcounty: '#3498db',
+                ward: '#9b59b6'
+            },
+            apiEndpoints: {
+                waterPoints: 'Garisa_water_point.json',
+                countyBoundary: 'Garisa_county.json',
+                subcountyBoundary: 'Garisa_sub_county.json',
+                wardBoundary: 'Garisa_wards.json'
+            }
+        };
+
+        // Application State
+        const State = {
+            waterPoints: [],
+            filteredPoints: [],
+            statistics: {},
+            map: null,
+            charts: {},
+            currentTab: 'map',
+            isLoading: true,
+            subcounties: new Set(),
+            wards: new Set(),
+            boundaryLayers: {
+                county: null,
+                subcounty: null,
+                ward: null
+            },
+            markerCluster: null,
+            currentPage: 1,
+            pageSize: 10
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                showLoading('Initializing Garissa Water Resources System...');
+                initializeEventListeners();
+                await loadData();
+                initializeMap();
+                initializeCharts();
+                processData();
+                updateStatistics();
+                updateUI();
+                loadBoundaryLayers();
+                hideLoading();
+                showNotification('Garissa water analysis system loaded successfully!', 'success');
+            } catch (error) {
+                console.error('Failed to initialize application:', error);
+                showNotification('Error loading application: ' + error.message, 'error');
+                hideLoading();
+            }
+        });
+
+        // Load all data
+        async function loadData() {
+            try {
+                // Load water points data
+                const response = await fetch(Config.apiEndpoints.waterPoints);
+                if (!response.ok) {
+                    throw new Error(`Failed to load water points data: ${response.status}`);
+                }
+
+                const dataset = await response.json();
+
+                if (dataset && dataset.features) {
+                    State.waterPoints = dataset.features.map(feature => {
+                        const attrs = feature.attributes || {};
+                        const geometry = feature.geometry || {};
+
+                        // Extract subcounty and ward for filtering
+                        const subcounty = attrs.admin_2 || attrs.subcounty || '';
+                        const ward = attrs.admin_3 || attrs.ward || '';
+
+                        if (subcounty && subcounty.trim()) {
+                            State.subcounties.add(subcounty.trim());
+                        }
+
+                        if (ward && ward.trim()) {
+                            State.wards.add(ward.trim());
+                        }
+
+                        // Calculate water quality based on EC
+                        const ecValue = parseFloat(attrs.ec) || 0;
+                        let waterQuality = 'Unknown';
+                        if (ecValue > 0) {
+                            if (ecValue <= 500) waterQuality = 'Good';
+                            else if (ecValue <= 1000) waterQuality = 'Moderate';
+                            else waterQuality = 'Poor';
+                        }
+
+                        return {
+                            fid: attrs.FID || 0,
+                            name: attrs.name || 'Unnamed Water Point',
+                            latitude: attrs.latitude || geometry.y || 0,
+                            longitude: attrs.longitude || geometry.x || 0,
+                            yield: parseFloat(attrs.yield) || 0,
+                            well_depth: parseFloat(attrs.well_depth) || 0,
+                            operation_status: attrs.operation_ || 'Unknown',
+                            admin_1: attrs.admin_1 || 'Garissa',
+                            admin_2: subcounty,
+                            admin_3: ward,
+                            ec: ecValue,
+                            water_quality: waterQuality,
+                            water_point_type: determineWaterPointType(attrs.name, attrs.well_depth),
+                            tds: attrs.tds || '',
+                            salinity: attrs.salinity || '',
+                            chloride: parseFloat(attrs.chloride) || 0,
+                            fluoride: parseFloat(attrs.fluoride) || 0,
+                            source: attrs.source_1 || 'Unknown',
+                            last_update: attrs.last_updat || ''
+                        };
+                    });
+
+                    State.filteredPoints = [...State.waterPoints];
+                    console.log(`Loaded ${State.waterPoints.length} water points`);
+
+                    // Populate filters
+                    populateSubcountyFilter();
+                    populateQualityFilter();
+                } else {
+                    throw new Error('Invalid data format');
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+                // Create sample data for demonstration
+                createSampleData();
+                showNotification('Using sample data - real data not available', 'warning');
+            }
+        }
+
+        // Create sample data for demonstration
+        function createSampleData() {
+            const sampleSubcounties = ['Dadaab', 'Fafi', 'Garissa Township', 'Balambala', 'Ijara', 'Lagdera'];
+            const sampleWards = ['Ward A', 'Ward B', 'Ward C', 'Ward D', 'Ward E'];
+
+            State.waterPoints = Array.from({ length: 150 }, (_, i) => {
+                const subcounty = sampleSubcounties[Math.floor(Math.random() * sampleSubcounties.length)];
+                const ward = sampleWards[Math.floor(Math.random() * sampleWards.length)];
+
+                State.subcounties.add(subcounty);
+                State.wards.add(ward);
+
+                const yieldValue = Math.random() * 50;
+                const depth = 50 + Math.random() * 150;
+                const ecValue = 100 + Math.random() * 2000;
+                let waterQuality = 'Unknown';
+                if (ecValue <= 500) waterQuality = 'Good';
+                else if (ecValue <= 1000) waterQuality = 'Moderate';
+                else waterQuality = 'Poor';
+
+                return {
+                    fid: i + 1,
+                    name: `Water Point ${i + 1}`,
+                    latitude: 0.1 + Math.random() * 1.5,
+                    longitude: 39.5 + Math.random() * 2,
+                    yield: yieldValue,
+                    well_depth: depth,
+                    operation_status: ['Operational', 'Non-operational', 'Temporarily non-operational', 'Unknown'][Math.floor(Math.random() * 4)],
+                    admin_1: 'Garissa',
+                    admin_2: subcounty,
+                    admin_3: ward,
+                    ec: ecValue,
+                    water_quality: waterQuality,
+                    water_point_type: ['Borehole', 'Shallow Well', 'Spring', 'Water Point'][Math.floor(Math.random() * 4)],
+                    tds: (ecValue * 0.64).toFixed(0),
+                    salinity: (Math.random() * 5).toFixed(2),
+                    chloride: Math.random() * 100,
+                    fluoride: Math.random() * 2,
+                    source: ['Acacia Water', 'Merti Database', 'County Data'][Math.floor(Math.random() * 3)],
+                    last_update: '2024-01-01'
+                };
+            });
+
+            State.filteredPoints = [...State.waterPoints];
+            populateSubcountyFilter();
+            populateQualityFilter();
+        }
+
+        // Populate subcounty filter dropdown
+        function populateSubcountyFilter() {
+            const filter = document.getElementById('subcounty-filter');
+            if (!filter) return;
+
+            filter.innerHTML = '<option value="all">All Sub-Counties</option>';
+
+            Array.from(State.subcounties).sort().forEach(subcounty => {
+                if (subcounty && subcounty.trim()) {
+                    const option = document.createElement('option');
+                    option.value = subcounty;
+                    option.textContent = subcounty;
+                    filter.appendChild(option);
+                }
+            });
+        }
+
+        // Populate quality filter dropdown
+        function populateQualityFilter() {
+            const filter = document.getElementById('quality-filter');
+            if (!filter) return;
+
+            const qualities = ['Good', 'Moderate', 'Poor'];
+            qualities.forEach(quality => {
+                const option = document.createElement('option');
+                option.value = quality;
+                option.textContent = quality;
+                filter.appendChild(option);
+            });
+        }
+
+        // Determine water point type
+        function determineWaterPointType(name, depth) {
+            const nameStr = (name || '').toLowerCase();
+            const depthNum = parseFloat(depth) || 0;
+
+            if (nameStr.includes('bh') || nameStr.includes('borehole') || depthNum > 30) {
+                return 'Borehole';
+            } else if (nameStr.includes('shallow') || nameStr.includes('well') || depthNum <= 30) {
+                return 'Shallow Well';
+            } else if (nameStr.includes('spring')) {
+                return 'Spring';
+            } else {
+                return 'Water Point';
+            }
+        }
+
+        // Initialize the map
+        function initializeMap() {
+            State.map = L.map('main-map', {
+                center: Config.mapCenter,
+                zoom: Config.mapZoom,
+                minZoom: 6,
+                maxZoom: 18,
+                zoomControl: false
+            });
+
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(State.map);
+
+            // Add zoom control
+            L.control.zoom({ position: 'topright' }).addTo(State.map);
+
+            // Add scale control
+            L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(State.map);
+
+            // Initialize marker cluster
+            State.markerCluster = L.markerClusterGroup({
+                maxClusterRadius: 50,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            State.map.addLayer(State.markerCluster);
+
+            // Add map move event listener
+            State.map.on('moveend', updateMapInfo);
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Status chart
+            const statusCtx = document.getElementById('status-chart');
+            if (statusCtx) {
+                State.charts.status = new Chart(statusCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Operational', 'Non-operational', 'Temporarily non-operational', 'Unknown'],
+                        datasets: [{
+                            data: [0, 0, 0, 0],
+                            backgroundColor: [
+                                Config.colors.operational,
+                                Config.colors.nonOperational,
+                                Config.colors.temporarilyNonOperational,
+                                Config.colors.unknown
+                            ],
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                        return `${label}: ${value} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Yield distribution chart
+            const yieldCtx = document.getElementById('yield-distribution-chart');
+            if (yieldCtx) {
+                State.charts.yield = new Chart(yieldCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['0-5', '5-10', '10-20', '20-30', '30-50', '50+'],
+                        datasets: [{
+                            label: 'Number of Water Points',
+                            data: [0, 0, 0, 0, 0, 0],
+                            backgroundColor: '#1e6b52',
+                            borderWidth: 1,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Water Points',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: '#f0f0f0'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Yield (m³/hr)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        return `Water Points: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Process data and update map
+        function processData() {
+            // Clear existing markers
+            if (State.markerCluster) {
+                State.markerCluster.clearLayers();
+            }
+
+            // Add water point markers
+            State.filteredPoints.forEach(point => {
+                if (point.latitude && point.longitude) {
+                    const lat = parseFloat(point.latitude);
+                    const lng = parseFloat(point.longitude);
+
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        const color = getStatusColor(point.operation_status);
+                        const radius = Math.min(10, Math.max(5, (point.yield || 0) / 5));
+
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: radius,
+                            fillColor: color,
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+
+                        const popupContent = createWaterPointPopup(point, color);
+                        marker.bindPopup(popupContent);
+
+                        // Add click event to zoom to point
+                        marker.on('click', function () {
+                            State.map.setView([lat, lng], 14);
+                        });
+
+                        State.markerCluster.addLayer(marker);
+                    }
+                }
+            });
+
+            updateLegend();
+            updateMapInfo();
+        }
+
+        // Create water point popup content
+        function createWaterPointPopup(point, color) {
+            return `
+                <div class="boundary-popup">
+                    <h4>${point.name}</h4>
+                    <div class="details">
+                        <div class="detail-item">
+                            <span class="detail-label">ID:</span>
+                            <span class="detail-value">${point.fid}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Status:</span>
+                            <span class="detail-value" style="color: ${color}">${point.operation_status}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Type:</span>
+                            <span class="detail-value">${point.water_point_type}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Sub-County:</span>
+                            <span class="detail-value">${point.admin_2 || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Ward:</span>
+                            <span class="detail-value">${point.admin_3 || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Yield:</span>
+                            <span class="detail-value">${point.yield.toFixed(1)} m³/hr</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Depth:</span>
+                            <span class="detail-value">${point.well_depth.toFixed(0)} m</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">EC:</span>
+                            <span class="detail-value">${point.ec.toFixed(0)} μS/cm</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Quality:</span>
+                            <span class="detail-value">${point.water_quality}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Create boundary popup content
+        function createBoundaryPopup(layerType, properties) {
+            let title = '';
+            let details = '';
+
+            switch (layerType) {
+                case 'county':
+                    title = 'County Boundary';
+                    details = `
+                        <div class="detail-item">
+                            <span class="detail-label">County:</span>
+                            <span class="detail-value">${properties.ADM1_EN || properties.County || 'Garissa'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Country:</span>
+                            <span class="detail-value">${properties.ADM0_EN || 'Kenya'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Area Code:</span>
+                            <span class="detail-value">${properties.ADM1_PCODE || 'KE007'}</span>
+                        </div>
+                    `;
+                    break;
+                case 'subcounty':
+                    title = 'Sub-County Boundary';
+                    details = `
+                        <div class="detail-item">
+                            <span class="detail-label">Sub-County:</span>
+                            <span class="detail-value">${properties.ADM2_EN || properties.Subcounty || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">County:</span>
+                            <span class="detail-value">${properties.County || 'Garissa'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Province:</span>
+                            <span class="detail-value">${properties.Province || 'North Eastern'}</span>
+                        </div>
+                    `;
+                    break;
+                case 'ward':
+                    title = 'Ward Boundary';
+                    details = `
+                        <div class="detail-item">
+                            <span class="detail-label">Ward:</span>
+                            <span class="detail-value">${properties.Ward || properties.ADM3_EN || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Sub-County:</span>
+                            <span class="detail-value">${properties.Subcounty || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">County:</span>
+                            <span class="detail-value">${properties.County || 'Garissa'}</span>
+                        </div>
+                    `;
+                    break;
+            }
+
+            return `
+                <div class="boundary-popup">
+                    <h4>${title}</h4>
+                    <div class="details">
+                        ${details}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Get color based on status
+        function getStatusColor(status) {
+            if (!status) return Config.colors.unknown;
+            const statusLower = status.toLowerCase();
+            if (statusLower.includes('operational') && !statusLower.includes('non')) {
+                return Config.colors.operational;
+            } else if (statusLower.includes('non-operational')) {
+                return Config.colors.nonOperational;
+            } else if (statusLower.includes('temporarily')) {
+                return Config.colors.temporarilyNonOperational;
+            } else {
+                return Config.colors.unknown;
+            }
+        }
+
+        // Update legend
+        function updateLegend() {
+            const legendContent = document.getElementById('legend-content');
+            if (!legendContent) return;
+
+            let boundaryHtml = '';
+            let activeBoundaryLayers = 0;
+
+            if (State.boundaryLayers.county && document.getElementById('toggle-county').checked) {
+                boundaryHtml += `
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: ${Config.boundaryColors.county}; opacity: 0.3;"></div>
+                        <span>County Boundary</span>
+                    </div>
+                `;
+                activeBoundaryLayers++;
+            }
+
+            if (State.boundaryLayers.subcounty && document.getElementById('toggle-subcounty').checked) {
+                boundaryHtml += `
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: ${Config.boundaryColors.subcounty}; opacity: 0.2;"></div>
+                        <span>Sub-County Boundary</span>
+                    </div>
+                `;
+                activeBoundaryLayers++;
+            }
+
+            if (State.boundaryLayers.ward && document.getElementById('toggle-wards').checked) {
+                boundaryHtml += `
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: ${Config.boundaryColors.ward}; opacity: 0.1;"></div>
+                        <span>Ward Boundary</span>
+                    </div>
+                `;
+                activeBoundaryLayers++;
+            }
+
+            document.getElementById('active-layers').textContent = activeBoundaryLayers;
+
+            legendContent.innerHTML = `
+                <div style="margin-bottom: 10px; font-weight: 600; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                    <i class="fas fa-layer-group"></i> Boundaries
+                </div>
+                ${boundaryHtml || '<div style="font-size: 0.8em; color: #666; padding: 5px 0;">No boundaries visible</div>'}
+                <div style="margin-top: 10px; margin-bottom: 5px; font-weight: 600; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                    <i class="fas fa-map-marker-alt"></i> Water Points
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${Config.colors.operational};"></div>
+                    <span>Operational</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${Config.colors.nonOperational};"></div>
+                    <span>Non-operational</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${Config.colors.temporarilyNonOperational};"></div>
+                    <span>Temporarily non-operational</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: ${Config.colors.unknown};"></div>
+                    <span>Unknown</span>
+                </div>
+                <div style="margin-top: 10px; font-size: 0.8em; color: #666; padding: 5px; background: #f8f9fa; border-radius: 3px;">
+                    <i class="fas fa-info-circle"></i> Marker size indicates yield
+                </div>
+            `;
+        }
+
+        // Update map information
+        function updateMapInfo() {
+            if (!State.map) return;
+
+            const bounds = State.map.getBounds();
+            const visiblePoints = State.filteredPoints.filter(point => {
+                return bounds.contains([point.latitude, point.longitude]);
+            }).length;
+
+            const areaKm2 = calculateAreaKm2(bounds);
+
+            document.getElementById('visible-points').textContent = visiblePoints;
+            document.getElementById('view-area').textContent = `${areaKm2.toFixed(1)} km²`;
+        }
+
+        // Calculate map view area in km²
+        function calculateAreaKm2(bounds) {
+            const latDiff = bounds.getNorth() - bounds.getSouth();
+            const lngDiff = bounds.getEast() - bounds.getWest();
+
+            // Approximate conversion (1 degree ≈ 111 km)
+            const latKm = latDiff * 111;
+            const lngKm = lngDiff * 111 * Math.cos((bounds.getNorth() + bounds.getSouth()) / 2 * Math.PI / 180);
+
+            return Math.abs(latKm * lngKm);
+        }
+
+        // Update statistics
+        function updateStatistics() {
+            const stats = {
+                totalPoints: State.filteredPoints.length,
+                operationalCount: 0,
+                nonOperationalCount: 0,
+                temporarilyNonOperationalCount: 0,
+                unknownCount: 0,
+                totalYield: 0,
+                totalDepth: 0,
+                avgYield: 0,
+                avgDepth: 0,
+                totalEc: 0,
+                avgEc: 0,
+                highSalinityCount: 0,
+                goodQualityCount: 0,
+                moderateQualityCount: 0,
+                poorQualityCount: 0
+            };
+
+            State.filteredPoints.forEach(point => {
+                const status = point.operation_status || 'Unknown';
+                if (status.toLowerCase().includes('operational') && !status.toLowerCase().includes('non')) {
+                    stats.operationalCount++;
+                } else if (status.toLowerCase().includes('non-operational')) {
+                    stats.nonOperationalCount++;
+                } else if (status.toLowerCase().includes('temporarily')) {
+                    stats.temporarilyNonOperationalCount++;
+                } else {
+                    stats.unknownCount++;
+                }
+
+                // Yield and depth
+                stats.totalYield += point.yield || 0;
+                if (point.well_depth > 0) {
+                    stats.totalDepth += point.well_depth;
+                }
+
+                // EC and quality
+                if (point.ec > 0) {
+                    stats.totalEc += point.ec;
+                    if (point.ec > 1000) stats.highSalinityCount++;
+                }
+
+                // Quality counts
+                switch (point.water_quality) {
+                    case 'Good': stats.goodQualityCount++; break;
+                    case 'Moderate': stats.moderateQualityCount++; break;
+                    case 'Poor': stats.poorQualityCount++; break;
+                }
+            });
+
+            // Calculate averages
+            if (stats.totalPoints > 0) {
+                stats.avgYield = stats.totalYield / stats.totalPoints;
+                const validDepthPoints = State.filteredPoints.filter(p => p.well_depth > 0).length;
+                stats.avgDepth = validDepthPoints > 0 ? stats.totalDepth / validDepthPoints : 0;
+                const validEcPoints = State.filteredPoints.filter(p => p.ec > 0).length;
+                stats.avgEc = validEcPoints > 0 ? stats.totalEc / validEcPoints : 0;
+            }
+
+            // Coverage and salinity rates
+            stats.coverageRate = Math.min(100, Math.round((stats.operationalCount * 500) / 100000 * 100));
+            stats.salinityRate = stats.totalPoints > 0 ? Math.round((stats.highSalinityCount / stats.totalPoints) * 100) : 0;
+
+            State.statistics = stats;
+        }
+
+        // Update UI elements
+        function updateUI() {
+            const stats = State.statistics;
+
+            // Update statistics displays
+            document.getElementById('total-water-points').textContent = stats.totalPoints;
+            document.getElementById('active-boreholes').textContent = stats.operationalCount;
+            document.getElementById('avg-yield').textContent = stats.avgYield.toFixed(1) + ' m³/hr';
+            document.getElementById('avg-depth').textContent = stats.avgDepth.toFixed(0) + ' m';
+            document.getElementById('coverage-rate').textContent = stats.coverageRate + '%';
+            document.getElementById('salinity-rate').textContent = stats.salinityRate + '%';
+
+            // Update charts
+            if (State.charts.status) {
+                State.charts.status.data.datasets[0].data = [
+                    stats.operationalCount,
+                    stats.nonOperationalCount,
+                    stats.temporarilyNonOperationalCount,
+                    stats.unknownCount
+                ];
+                State.charts.status.update();
+            }
+
+            if (State.charts.yield) {
+                const yieldRanges = [0, 5, 10, 20, 30, 50];
+                const counts = new Array(yieldRanges.length).fill(0);
+
+                State.filteredPoints.forEach(point => {
+                    const yieldValue = point.yield || 0;
+                    for (let i = 0; i < yieldRanges.length; i++) {
+                        if (yieldValue <= yieldRanges[i]) {
+                            counts[i]++;
+                            break;
+                        }
+                    }
+                    if (yieldValue > yieldRanges[yieldRanges.length - 1]) {
+                        counts[counts.length - 1]++;
+                    }
+                });
+
+                State.charts.yield.data.datasets[0].data = counts;
+                State.charts.yield.update();
+            }
+
+            updateTable();
+            updateAnalysis();
+        }
+
+        // Update analysis content
+        function updateAnalysis() {
+            const stats = State.statistics;
+
+            // Water points analysis
+            const waterPointsAnalysis = document.getElementById('water-points-analysis');
+            if (waterPointsAnalysis) {
+                const operationalRate = stats.totalPoints > 0 ? ((stats.operationalCount / stats.totalPoints) * 100).toFixed(1) : 0;
+
+                waterPointsAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
+                        <div style="background: linear-gradient(135deg, #27ae60, #2ecc71); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.operationalCount}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Operational</div>
+                        </div>
+                        <div style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white; padding: var(--space-3); border-radius: var(--radius);">
+                            <div style="font-weight: 700; font-size: var(--font-xl);">${stats.nonOperationalCount}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Non-operational</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Operational Rate:</span>
+                            <span style="font-weight: 600; color: var(--primary);">${operationalRate}%</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg Yield:</span>
+                            <span style="font-weight: 600; color: var(--primary);">${stats.avgYield.toFixed(1)} m³/hr</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Quality analysis
+            const qualityAnalysis = document.getElementById('quality-analysis');
+            if (qualityAnalysis) {
+                qualityAnalysis.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2);">
+                        <div style="background: #27ae60; color: white; padding: var(--space-2); border-radius: var(--radius-sm); text-align: center;">
+                            <div style="font-weight: 700; font-size: var(--font-lg);">${stats.goodQualityCount}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Good</div>
+                        </div>
+                        <div style="background: #f39c12; color: white; padding: var(--space-2); border-radius: var(--radius-sm); text-align: center;">
+                            <div style="font-weight: 700; font-size: var(--font-lg);">${stats.moderateQualityCount}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Moderate</div>
+                        </div>
+                        <div style="background: #e74c3c; color: white; padding: var(--space-2); border-radius: var(--radius-sm); text-align: center;">
+                            <div style="font-weight: 700; font-size: var(--font-lg);">${stats.poorQualityCount}</div>
+                            <div style="font-size: var(--font-xs); opacity: 0.9;">Poor</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: var(--space-4);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--space-2);">
+                            <span style="font-size: var(--font-sm); color: #666;">Avg EC:</span>
+                            <span style="font-weight: 600; color: ${stats.avgEc > 1000 ? '#e74c3c' : stats.avgEc > 500 ? '#f39c12' : '#27ae60'}">
+                                ${stats.avgEc.toFixed(0)} μS/cm
+                            </span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-size: var(--font-sm); color: #666;">High Salinity:</span>
+                            <span style="font-weight: 600; color: ${stats.salinityRate > 20 ? '#e74c3c' : '#27ae60'}">
+                                ${stats.salinityRate}%
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Update data table
+        function updateTable() {
+            const tableBody = document.getElementById('table-body');
+            if (!tableBody) return;
+
+            tableBody.innerHTML = '';
+
+            const startIndex = (State.currentPage - 1) * State.pageSize;
+            const endIndex = Math.min(startIndex + State.pageSize, State.filteredPoints.length);
+            const pageData = State.filteredPoints.slice(startIndex, endIndex);
+
+            pageData.forEach((point, index) => {
+                const row = document.createElement('tr');
+                const statusColor = getStatusColor(point.operation_status);
+                const ecValue = point.ec || 0;
+                const qualityColor = ecValue > 1000 ? '#e74c3c' : ecValue > 500 ? '#f39c12' : '#27ae60';
+
+                row.innerHTML = `
+                    <td>${point.fid}</td>
+                    <td><strong>${point.name}</strong></td>
+                    <td>${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}</td>
+                    <td>${point.admin_2 || 'N/A'}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: var(--space-2);">
+                            <div style="width: 8px; height: 8px; border-radius: 50%; background-color: ${statusColor};"></div>
+                            ${point.operation_status}
+                        </div>
+                    </td>
+                    <td>${point.water_point_type}</td>
+                    <td>${point.yield.toFixed(1)}</td>
+                    <td>${point.well_depth.toFixed(0)}</td>
+                    <td>${point.ec.toFixed(0)}</td>
+                    <td>
+                        <span style="color: ${qualityColor}; font-weight: 600;">${point.water_quality}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm" onclick="showPointOnMap(${point.latitude}, ${point.longitude})" 
+                                style="background: #f8f9fa; padding: 2px 6px;">
+                            <i class="fas fa-map-marker-alt" style="font-size: 0.8em;"></i>
+                        </button>
+                    </td>
+                `;
+
+                tableBody.appendChild(row);
+            });
+
+            // Update table info
+            document.getElementById('table-start').textContent = startIndex + 1;
+            document.getElementById('table-end').textContent = endIndex;
+            document.getElementById('table-total').textContent = State.filteredPoints.length;
+            document.getElementById('current-page').textContent = State.currentPage;
+
+            // Update pagination buttons
+            const prevButton = document.getElementById('prev-page');
+            const nextButton = document.getElementById('next-page');
+            prevButton.disabled = State.currentPage === 1;
+            nextButton.disabled = endIndex >= State.filteredPoints.length;
+        }
+
+        // Load boundary layers
+        async function loadBoundaryLayers() {
+            try {
+                // Load county boundary
+                await loadBoundaryLayer('county', Config.boundaryColors.county, 0.3);
+
+                // Load sub-county boundaries
+                await loadBoundaryLayer('subcounty', Config.boundaryColors.subcounty, 0.2);
+
+                // Load ward boundaries
+                await loadBoundaryLayer('ward', Config.boundaryColors.ward, 0.1);
+
+                showNotification('Boundary layers loaded successfully', 'success');
+            } catch (error) {
+                console.error('Error loading boundary layers:', error);
+                showNotification('Some boundary layers could not be loaded', 'warning');
+            }
+        }
+
+        // Load individual boundary layer
+        async function loadBoundaryLayer(layerType, color, opacity) {
+            try {
+                const response = await fetch(Config.apiEndpoints[layerType + 'Boundary']);
+                if (!response.ok) {
+                    throw new Error(`Failed to load ${layerType} boundary`);
+                }
+
+                const data = await response.json();
+                const geoJsonData = convertEsriToGeoJSON(data);
+
+                if (!geoJsonData || !geoJsonData.features || geoJsonData.features.length === 0) {
+                    throw new Error(`No valid features in ${layerType} boundary`);
+                }
+
+                // Remove existing layer if present
+                if (State.boundaryLayers[layerType]) {
+                    State.map.removeLayer(State.boundaryLayers[layerType]);
+                }
+
+                // Create new layer
+                State.boundaryLayers[layerType] = L.geoJSON(geoJsonData, {
+                    style: {
+                        fillColor: color,
+                        color: color,
+                        weight: layerType === 'county' ? 3 : layerType === 'subcounty' ? 2 : 1,
+                        opacity: 0.8,
+                        fillOpacity: opacity,
+                        dashArray: layerType === 'ward' ? '5, 5' : 'none'
+                    },
+                    onEachFeature: function (feature, layer) {
+                        if (feature.properties) {
+                            const popupContent = createBoundaryPopup(layerType, feature.properties);
+                            layer.bindPopup(popupContent);
+                        }
+                    }
+                });
+
+                // Add layer to map based on checkbox state
+                const checkbox = document.getElementById(`toggle-${layerType}`);
+                if (checkbox && checkbox.checked) {
+                    State.boundaryLayers[layerType].addTo(State.map);
+                }
+
+            } catch (error) {
+                console.error(`Error loading ${layerType} boundary:`, error);
+                throw error;
+            }
+        }
+
+        // Convert ESRI JSON to GeoJSON
+        function convertEsriToGeoJSON(esriJson) {
+            try {
+                const geojson = {
+                    type: "FeatureCollection",
+                    features: []
+                };
+
+                if (esriJson.features && Array.isArray(esriJson.features)) {
+                    geojson.features = esriJson.features.map(feature => {
+                        const geojsonFeature = {
+                            type: "Feature",
+                            properties: feature.attributes || {},
+                            geometry: null
+                        };
+
+                        if (feature.geometry) {
+                            if (feature.geometry.rings) {
+                                geojsonFeature.geometry = {
+                                    type: "Polygon",
+                                    coordinates: feature.geometry.rings
+                                };
+                            } else if (feature.geometry.x && feature.geometry.y) {
+                                geojsonFeature.geometry = {
+                                    type: "Point",
+                                    coordinates: [feature.geometry.x, feature.geometry.y]
+                                };
+                            }
+                        }
+
+                        return geojsonFeature;
+                    });
+                }
+
+                return geojson;
+            } catch (error) {
+                console.error('Error converting ESRI JSON to GeoJSON:', error);
+                return null;
+            }
+        }
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.dataset.tab;
+                    switchTab(tabId);
+                });
+            });
+
+            // Filter controls
+            document.getElementById('apply-filters').addEventListener('click', applyFilters);
+            document.getElementById('clear-filters').addEventListener('click', resetFilters);
+            document.getElementById('refresh-data').addEventListener('click', refreshData);
+
+            // Map controls
+            document.getElementById('reset-view').addEventListener('click', () => {
+                if (State.map) {
+                    State.map.setView(Config.mapCenter, Config.mapZoom);
+                }
+            });
+
+            document.getElementById('locate-me').addEventListener('click', () => {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            State.map.setView([position.coords.latitude, position.coords.longitude], 14);
+                            showNotification('Location found', 'success');
+                        },
+                        (error) => {
+                            showNotification('Unable to get location: ' + error.message, 'error');
+                        }
+                    );
+                } else {
+                    showNotification('Geolocation is not supported by your browser', 'error');
+                }
+            });
+
+            // Boundary layer toggles
+            document.getElementById('toggle-county').addEventListener('change', function () {
+                toggleBoundaryLayer('county', this.checked);
+            });
+
+            document.getElementById('toggle-subcounty').addEventListener('change', function () {
+                toggleBoundaryLayer('subcounty', this.checked);
+            });
+
+            document.getElementById('toggle-wards').addEventListener('change', function () {
+                toggleBoundaryLayer('ward', this.checked);
+            });
+
+            // Export buttons
+            document.getElementById('export-table').addEventListener('click', exportTable);
+            document.getElementById('export-report').addEventListener('click', exportReport);
+
+            // Pagination
+            document.getElementById('prev-page').addEventListener('click', () => {
+                if (State.currentPage > 1) {
+                    State.currentPage--;
+                    updateTable();
+                }
+            });
+
+            document.getElementById('next-page').addEventListener('click', () => {
+                const totalPages = Math.ceil(State.filteredPoints.length / State.pageSize);
+                if (State.currentPage < totalPages) {
+                    State.currentPage++;
+                    updateTable();
+                }
+            });
+
+            // Chart type buttons
+            document.querySelectorAll('[data-chart-type]').forEach(button => {
+                button.addEventListener('click', function () {
+                    const chartType = this.dataset.chartType;
+                    const chartCard = this.closest('.chart-card');
+                    const chartId = chartCard.querySelector('canvas').id.replace('-chart', '');
+                    switchChartType(chartId, chartType);
+                });
+            });
+
+            // Yield range display
+            const yieldRange = document.getElementById('yield-range');
+            const yieldValue = document.getElementById('yield-value');
+            yieldRange.addEventListener('input', function () {
+                yieldValue.textContent = this.value === '50' ? '50+' : this.value;
+            });
+
+            // Search functionality
+            const searchInput = document.getElementById('map-search');
+            searchInput.addEventListener('input', function () {
+                const searchTerm = this.value.toLowerCase();
+                if (searchTerm.length >= 2) {
+                    searchWaterPoints(searchTerm);
+                }
+            });
+        }
+
+        // Toggle boundary layer visibility
+        function toggleBoundaryLayer(layerType, visible) {
+            if (State.boundaryLayers[layerType]) {
+                if (visible) {
+                    State.boundaryLayers[layerType].addTo(State.map);
+                } else {
+                    State.map.removeLayer(State.boundaryLayers[layerType]);
+                }
+                updateLegend();
+            }
+        }
+
+        // Switch between tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.tab === tabId) {
+                    tab.classList.add('active');
+                }
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                content.style.display = 'none';
+            });
+
+            const tabContent = document.getElementById(tabId + '-tab');
+            if (tabContent) {
+                tabContent.classList.add('active');
+                tabContent.style.display = 'block';
+            }
+
+            State.currentTab = tabId;
+        }
+
+        // Apply filters
+        function applyFilters() {
+            const statusFilter = document.getElementById('status-filter').value;
+            const typeFilter = document.getElementById('type-filter').value;
+            const subcountyFilter = document.getElementById('subcounty-filter').value;
+            const qualityFilter = document.getElementById('quality-filter').value;
+            const yieldMax = parseInt(document.getElementById('yield-range').value) || 50;
+
+            State.filteredPoints = State.waterPoints.filter(point => {
+                // Status filter
+                if (statusFilter !== 'all' && point.operation_status !== statusFilter) {
+                    return false;
+                }
+
+                // Type filter
+                if (typeFilter !== 'all' && point.water_point_type !== typeFilter) {
+                    return false;
+                }
+
+                // Subcounty filter
+                if (subcountyFilter !== 'all' && point.admin_2 !== subcountyFilter) {
+                    return false;
+                }
+
+                // Quality filter
+                if (qualityFilter !== 'all' && point.water_quality !== qualityFilter) {
+                    return false;
+                }
+
+                // Yield filter
+                if (point.yield > yieldMax) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            State.currentPage = 1;
+            processData();
+            updateStatistics();
+            updateUI();
+
+            showNotification(`Filtered to ${State.filteredPoints.length} water points`, 'success');
+        }
+
+        // Reset filters
+        function resetFilters() {
+            document.getElementById('status-filter').value = 'all';
+            document.getElementById('type-filter').value = 'all';
+            document.getElementById('subcounty-filter').value = 'all';
+            document.getElementById('quality-filter').value = 'all';
+            document.getElementById('yield-range').value = 50;
+            document.getElementById('yield-value').textContent = '50+';
+
+            State.filteredPoints = [...State.waterPoints];
+            State.currentPage = 1;
+
+            processData();
+            updateStatistics();
+            updateUI();
+
+            showNotification('Filters reset', 'info');
+        }
+
+        // Refresh data
+        function refreshData() {
+            showLoading('Refreshing data...');
+            setTimeout(() => {
+                processData();
+                updateStatistics();
+                updateUI();
+                hideLoading();
+                showNotification('Data refreshed successfully', 'success');
+            }, 1000);
+        }
+
+        // Switch chart type
+        function switchChartType(chartId, chartType) {
+            if (State.charts[chartId]) {
+                State.charts[chartId].config.type = chartType;
+                State.charts[chartId].update();
+                showNotification(`Switched to ${chartType} chart`, 'info');
+            }
+        }
+
+        // Search water points
+        function searchWaterPoints(searchTerm) {
+            const results = State.filteredPoints.filter(point => {
+                return point.name.toLowerCase().includes(searchTerm) ||
+                    point.admin_2.toLowerCase().includes(searchTerm) ||
+                    point.admin_3.toLowerCase().includes(searchTerm);
+            });
+
+            if (results.length > 0) {
+                // Zoom to first result
+                const firstResult = results[0];
+                State.map.setView([firstResult.latitude, firstResult.longitude], 14);
+
+                // Open popup for first result
+                State.map.eachLayer(layer => {
+                    if (layer instanceof L.CircleMarker &&
+                        layer.getLatLng().lat === firstResult.latitude &&
+                        layer.getLatLng().lng === firstResult.longitude) {
+                        layer.openPopup();
+                    }
+                });
+
+                showNotification(`Found ${results.length} matching water points`, 'success');
+            } else {
+                showNotification('No matching water points found', 'info');
+            }
+        }
+
+        // Export table to CSV
+        function exportTable() {
+            const headers = ['ID', 'Name', 'Latitude', 'Longitude', 'Sub-County', 'Ward', 'Status', 'Type', 'Yield (m³/hr)', 'Depth (m)', 'EC (μS/cm)', 'Water Quality', 'TDS', 'Salinity', 'Chloride', 'Fluoride', 'Source', 'Last Update'];
+
+            let csv = headers.join(',') + '\n';
+
+            State.filteredPoints.forEach(point => {
+                const row = [
+                    point.fid,
+                    `"${point.name}"`,
+                    point.latitude,
+                    point.longitude,
+                    `"${point.admin_2 || ''}"`,
+                    `"${point.admin_3 || ''}"`,
+                    point.operation_status,
+                    point.water_point_type,
+                    point.yield.toFixed(1),
+                    point.well_depth.toFixed(0),
+                    point.ec.toFixed(0),
+                    point.water_quality,
+                    point.tds || '',
+                    point.salinity || '',
+                    point.chloride || '',
+                    point.fluoride || '',
+                    `"${point.source || ''}"`,
+                    `"${point.last_update || ''}"`
+                ];
+                csv += row.join(',') + '\n';
+            });
+
+            downloadCSV(csv, 'garissa_water_points.csv');
+            showNotification('Data exported to CSV file', 'success');
+        }
+
+        // Export report
+        function exportReport() {
+            showNotification('Generating comprehensive report...', 'info');
+
+            const stats = State.statistics;
+            const date = new Date().toLocaleString();
+
+            const report = `
+GARISSA COUNTY WATER RESOURCES ANALYSIS REPORT
+===============================================
+Generated: ${date}
+
+SUMMARY STATISTICS
+------------------
+Total Water Points: ${stats.totalPoints}
+Operational Points: ${stats.operationalCount} (${stats.totalPoints > 0 ? ((stats.operationalCount / stats.totalPoints) * 100).toFixed(1) : 0}%)
+Non-operational Points: ${stats.nonOperationalCount}
+Temporarily non-operational: ${stats.temporarilyNonOperationalCount}
+Unknown Status: ${stats.unknownCount}
+
+Average Yield: ${stats.avgYield.toFixed(1)} m³/hr
+Average Depth: ${stats.avgDepth.toFixed(0)} m
+Average EC: ${stats.avgEc.toFixed(0)} μS/cm
+
+Water Quality Distribution
+--------------------------
+Good Quality: ${stats.goodQualityCount} (${stats.totalPoints > 0 ? ((stats.goodQualityCount / stats.totalPoints) * 100).toFixed(1) : 0}%)
+Moderate Quality: ${stats.moderateQualityCount} (${stats.totalPoints > 0 ? ((stats.moderateQualityCount / stats.totalPoints) * 100).toFixed(1) : 0}%)
+Poor Quality: ${stats.poorQualityCount} (${stats.totalPoints > 0 ? ((stats.poorQualityCount / stats.totalPoints) * 100).toFixed(1) : 0}%)
+
+High Salinity Areas: ${stats.salinityRate}%
+Population Coverage: ${stats.coverageRate}%
+
+BOUNDARY INFORMATION
+--------------------
+County: Garissa
+Sub-Counties: ${State.subcounties.size}
+Wards: ${State.wards.size}
+
+DATA SOURCES
+------------
+1. Acacia Water Data
+2. Merti Database 2016
+3. Garissa County Government Data
+
+NOTES
+-----
+This report was automatically generated by the Garissa County 
+Groundwater Analysis System. All data is subject to verification.
+
+For more information, contact the Garissa County Water Department.
+            `;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            downloadFile(blob, 'garissa_water_report.txt');
+
+            setTimeout(() => {
+                showNotification('Report generated and downloaded', 'success');
+            }, 1500);
+        }
+
+        // Download CSV file
+        function downloadCSV(csv, filename) {
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            downloadFile(blob, filename);
+        }
+
+        // Download file
+        function downloadFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Show loading overlay
+        function showLoading(message) {
+            const loadingOverlay = document.getElementById('map-loading');
+            const loadingText = loadingOverlay?.querySelector('div:nth-child(2)');
+
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'flex';
+                if (loadingText && message) {
+                    loadingText.textContent = message;
+                }
+            }
+
+            State.isLoading = true;
+        }
+
+        // Hide loading overlay
+        function hideLoading() {
+            const loadingOverlay = document.getElementById('map-loading');
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'none';
+            }
+
+            State.isLoading = false;
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        // Global functions
+        window.showPointOnMap = function (lat, lng) {
+            if (State.map) {
+                State.map.setView([lat, lng], 16);
+                showNotification('Centered on selected water point', 'info');
+            }
+        };
+
+        window.showDetailedAnalysis = function (analysisType) {
+            showNotification(`Opening detailed ${analysisType} analysis...`, 'info');
+            // Implementation for detailed analysis modal would go here
+        };
+
+        window.showAddWaterPointModal = function () {
+            showNotification('Add new water point feature coming soon!', 'info');
+        };
+    </script>
+</body>
+
+</html>

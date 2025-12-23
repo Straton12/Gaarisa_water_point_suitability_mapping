@@ -1,0 +1,2713 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cost Analysis | Garissa County Groundwater</title>
+
+    <!-- External CSS Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.min.css" />
+
+    <style>
+        /* GARISSA COUNTY THEME - Consistent with index.html */
+        :root {
+            --primary: #1e6b52;
+            --primary-light: #2a8c6c;
+            --secondary: #d4a017;
+            --accent: #e67e22;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --info: #3498db;
+            --dark-blue: #2c3e50;
+            --light-blue: #85c1e9;
+            --dark: #1a252f;
+            --light: #f8f9fa;
+            --sand: #f7dc6f;
+            --earth: #8b4513;
+            --water: #5dade2;
+
+            /* Typography */
+            --font-xs: 0.625rem;
+            --font-sm: 0.75rem;
+            --font-base: 0.875rem;
+            --font-md: 0.9375rem;
+            --font-lg: 1rem;
+            --font-xl: 1.125rem;
+            --font-2xl: 1.25rem;
+            --font-3xl: 1.5rem;
+            --font-4xl: 1.75rem;
+
+            /* Spacing */
+            --space-0: 0rem;
+            --space-1: 0.125rem;
+            --space-2: 0.25rem;
+            --space-3: 0.375rem;
+            --space-4: 0.5rem;
+            --space-5: 0.625rem;
+            --space-6: 0.75rem;
+            --space-7: 0.875rem;
+            --space-8: 1rem;
+            --space-9: 1.25rem;
+            --space-10: 1.5rem;
+
+            /* Design Elements */
+            --radius-sm: 0.25rem;
+            --radius: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: var(--font-base);
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            overflow-x: hidden;
+        }
+
+        /* Dashboard Container */
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary) 0%, #1a4d3e 100%);
+            color: white;
+            padding: var(--space-8);
+            width: 280px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            margin-bottom: var(--space-10);
+            padding-bottom: var(--space-6);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar-header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-xl);
+            color: var(--primary);
+        }
+
+        .sidebar-header-content h1 {
+            font-size: var(--font-lg);
+            font-weight: 700;
+            color: white;
+            margin-bottom: var(--space-1);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+            margin-bottom: var(--space-10);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: var(--space-8);
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            margin-left: 280px;
+            width: calc(100% - 280px);
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--secondary);
+        }
+
+        .page-title-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: var(--font-xl);
+        }
+
+        /* Cost Statistics Bar */
+        .cost-stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
+        }
+
+        .cost-stat-item {
+            background: white;
+            padding: var(--space-4);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--secondary);
+            transition: transform 0.3s ease;
+        }
+
+        .cost-stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .cost-stat-value {
+            font-size: var(--font-2xl);
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: var(--space-1);
+        }
+
+        /* Enhanced Cost Filters Bar */
+        .cost-filters-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-4);
+            margin-bottom: var(--space-6);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            box-shadow: var(--shadow);
+        }
+
+        .cost-filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cost-filter-label {
+            font-size: var(--font-sm);
+            color: #666;
+            margin-bottom: var(--space-2);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        .cost-filter-control {
+            padding: var(--space-2) var(--space-3);
+            border: 1px solid #ddd;
+            border-radius: var(--radius);
+            font-size: var(--font-sm);
+            background: white;
+            transition: border-color 0.3s ease;
+        }
+
+        .cost-filter-control:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 2px rgba(212, 160, 23, 0.1);
+        }
+
+        .cost-filter-actions {
+            display: flex;
+            gap: var(--space-2);
+            align-items: flex-end;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: var(--radius);
+            padding: var(--space-2);
+            margin-bottom: var(--space-6);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab {
+            flex: 1;
+            padding: var(--space-4);
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--secondary);
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cost Cards */
+        .cost-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .cost-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--secondary);
+        }
+
+        .cost-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Charts */
+        .cost-charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+
+        .cost-chart-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow);
+        }
+
+        .cost-chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Data Table */
+        .cost-table-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            box-shadow: var(--shadow-lg);
+            overflow-x: auto;
+        }
+
+        .cost-data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .cost-data-table th {
+            background: var(--secondary);
+            color: white;
+            padding: var(--space-4);
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        .cost-data-table td {
+            padding: var(--space-4);
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .cost-data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: var(--space-3) var(--space-6);
+            border-radius: var(--radius);
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #b68c14;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-sm {
+            padding: var(--space-2) var(--space-3);
+            font-size: var(--font-sm);
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            border-radius: var(--radius-lg);
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f0f0f0;
+            border-top: 5px solid var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-4);
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: var(--space-4) var(--space-6);
+            border-radius: var(--radius);
+            color: white;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+        }
+
+        .notification.info {
+            background: var(--info);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Cost Sliders */
+        .cost-slider-container {
+            margin: var(--space-4) 0;
+        }
+
+        .cost-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e9ecef;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .cost-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--secondary);
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: var(--shadow);
+        }
+
+        /* Cost Breakdown Items */
+        .cost-breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-3) 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+        .cost-breakdown-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Investment Cards */
+        .investment-card {
+            background: white;
+            padding: var(--space-6);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+            text-align: center;
+        }
+
+        .investment-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 250px;
+            }
+
+            .main-content {
+                margin-left: 250px;
+                width: calc(100% - 250px);
+            }
+
+            .cost-filters-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .cost-filters-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cost-stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .cost-charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .top-bar {
+                flex-direction: column;
+                gap: var(--space-4);
+            }
+
+            .cost-stats-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+
+        /* Funding Source Indicators */
+        .funding-indicator {
+            display: inline-block;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-sm);
+            font-size: var(--font-sm);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .funding-high {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .funding-medium {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .funding-low {
+            background-color: var(--danger);
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-header-icon">
+                    <i class="fas fa-water"></i>
+                </div>
+                <div class="sidebar-header-content">
+                    <h1>Garissa Water Resources</h1>
+                    <p style="font-size: var(--font-sm); opacity: 0.9;">Cost Analysis Dashboard</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item" data-page="dashboard">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard Overview</span>
+                </a>
+                <a href="water-points.html" class="nav-item" data-page="water-points">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Water Points Analysis</span>
+                </a>
+                <a href="borehole-planning.html" class="nav-item" data-page="borehole-planning">
+                    <i class="fas fa-hard-hat"></i>
+                    <span>Borehole Planning</span>
+                </a>
+                <a href="water-quality.html" class="nav-item" data-page="water-quality">
+                    <i class="fas fa-flask"></i>
+                    <span>Water Quality</span>
+                </a>
+                <a href="cost-analysis.html" class="nav-item active" data-page="cost-analysis">
+                    <i class="fas fa-calculator"></i>
+                    <span>Cost Analysis</span>
+                </a>
+                <a href="suitability.html" class="nav-item" data-page="suitability">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Suitability Mapping</span>
+                </a>
+            </nav>
+
+            <div style="margin-top: auto; padding-top: var(--space-8); border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);">
+                    <i class="fas fa-database" style="color: var(--secondary);"></i>
+                    <span style="font-size: var(--font-sm);">Data Sources:</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Acacia Water Data</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">Merti Database 2016</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2);">
+                        <i class="fas fa-check-circle" style="font-size: var(--font-xs); color: var(--success);"></i>
+                        <span style="font-size: var(--font-xs);">County Budget Office</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: var(--space-6);">
+                    <div class="page-title-icon">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <div>
+                        <h2 style="color: var(--primary); margin-bottom: var(--space-1);">
+                            Garissa County Water Infrastructure Cost Analysis
+                        </h2>
+                        <p style="color: #666;">
+                            Financial analysis and budget planning for water infrastructure development and maintenance
+                        </p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-4);">
+                    <button class="btn btn-primary" id="refresh-cost">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+                    </button>
+                    <button class="btn btn-secondary" id="export-cost-report">
+                        <i class="fas fa-download"></i>
+                        Export Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cost Statistics Bar -->
+            <div class="cost-stats-bar">
+                <div class="cost-stat-item">
+                    <div class="cost-stat-value" id="total-boreholes">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Boreholes Analyzed</div>
+                </div>
+                <div class="cost-stat-item">
+                    <div class="cost-stat-value" id="avg-borehole-cost">KES 0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Avg Borehole Cost</div>
+                </div>
+                <div class="cost-stat-item">
+                    <div class="cost-stat-value" id="total-new-investment">KES 0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">New Borehole Investment</div>
+                </div>
+                <div class="cost-stat-item">
+                    <div class="cost-stat-value" id="total-rehab-cost">KES 0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Rehabilitation Cost</div>
+                </div>
+                <div class="cost-stat-item">
+                    <div class="cost-stat-value" id="avg-depth">0 m</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Average Depth</div>
+                </div>
+                <div class="cost-stat-item">
+                    <div class="cost-stat-value" id="non-operational-count">0</div>
+                    <div style="color: #666; font-size: var(--font-sm);">Non-operational Boreholes</div>
+                </div>
+            </div>
+
+            <!-- Enhanced Cost Filters Bar -->
+            <div class="cost-filters-bar">
+                <div class="cost-filter-group">
+                    <label class="cost-filter-label">
+                        <i class="fas fa-ruler-vertical"></i>
+                        Depth Range (m)
+                    </label>
+                    <select class="cost-filter-control" id="depth-filter">
+                        <option value="all">All Depths</option>
+                        <option value="shallow">Shallow (≤ 50m)</option>
+                        <option value="medium">Medium (51-100m)</option>
+                        <option value="deep">Deep (101-150m)</option>
+                        <option value="very-deep">Very Deep (>150m)</option>
+                    </select>
+                </div>
+
+                <div class="cost-filter-group">
+                    <label class="cost-filter-label">
+                        <i class="fas fa-tools"></i>
+                        Status
+                    </label>
+                    <select class="cost-filter-control" id="status-filter">
+                        <option value="all">All Status</option>
+                        <option value="Operational">Operational</option>
+                        <option value="Non-operational">Non-operational</option>
+                        <option value="Temporarily non-operational">Temporarily non-operational</option>
+                    </select>
+                </div>
+
+                <div class="cost-filter-group">
+                    <label class="cost-filter-label">
+                        <i class="fas fa-map"></i>
+                        Sub-County
+                    </label>
+                    <select class="cost-filter-control" id="subcounty-filter">
+                        <option value="all">All Sub-Counties</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="cost-filter-group">
+                    <label class="cost-filter-label">
+                        <i class="fas fa-money-bill-wave"></i>
+                        Cost Range
+                    </label>
+                    <select class="cost-filter-control" id="cost-range-filter">
+                        <option value="all">All Costs</option>
+                        <option value="low">Low (≤ KES 2M)</option>
+                        <option value="medium">Medium (KES 2-4M)</option>
+                        <option value="high">High (> KES 4M)</option>
+                    </select>
+                </div>
+
+                <div class="cost-filter-actions">
+                    <button class="btn btn-secondary btn-sm" id="apply-cost-filters">
+                        <i class="fas fa-check"></i> Apply
+                    </button>
+                    <button class="btn btn-sm" id="clear-cost-filters" style="background: #f8f9fa;">
+                        <i class="fas fa-redo"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cost Analysis Content -->
+            <div id="cost-content">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" data-tab="overview">
+                        <i class="fas fa-chart-pie"></i> Cost Overview
+                    </div>
+                    <div class="tab" data-tab="breakdown">
+                        <i class="fas fa-calculator"></i> Cost Breakdown
+                    </div>
+                    <div class="tab" data-tab="investment">
+                        <i class="fas fa-chart-line"></i> Investment Planning
+                    </div>
+                    <div class="tab" data-tab="funding">
+                        <i class="fas fa-hand-holding-usd"></i> Funding Sources
+                    </div>
+                </div>
+
+                <!-- Overview Tab -->
+                <div id="overview-tab" class="tab-content active">
+                    <!-- Main Cost Cards -->
+                    <div class="cost-cards">
+                        <div class="cost-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--primary); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-hard-hat"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--primary); margin-bottom: var(--space-1);">
+                                        Borehole Drilling Costs
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Analysis of drilling costs based on depth and location
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="drilling-cost-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="cost-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--warning); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-tools"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--warning); margin-bottom: var(--space-1);">
+                                        Rehabilitation Costs
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Cost analysis for repairing non-operational boreholes
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="rehab-cost-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="cost-card">
+                            <div
+                                style="display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4);">
+                                <div
+                                    style="width: 50px; height: 50px; background: var(--info); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-filter"></i>
+                                </div>
+                                <div>
+                                    <h4 style="color: var(--info); margin-bottom: var(--space-1);">
+                                        Water Treatment Costs
+                                    </h4>
+                                    <p style="color: #666; font-size: var(--font-sm);">
+                                        Treatment costs for water quality improvement
+                                    </p>
+                                </div>
+                            </div>
+                            <div id="treatment-cost-analysis">
+                                <!-- Will be populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="cost-charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="cost-chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--secondary);">Cost Distribution by Depth</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="bar" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </button>
+                                    <button class="btn btn-sm" data-chart-type="line" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="cost-chart-container">
+                                <canvas id="depth-cost-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="cost-chart-card">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                                <h4 style="color: var(--secondary);">Cost vs Yield Analysis</h4>
+                                <div style="display: flex; gap: var(--space-2);">
+                                    <button class="btn btn-sm" data-chart-type="scatter" style="background: #f8f9fa;">
+                                        <i class="fas fa-chart-scatter"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="cost-chart-container">
+                                <canvas id="cost-yield-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breakdown Tab -->
+                <div id="breakdown-tab" class="tab-content" style="display: none;">
+                    <div
+                        style="display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-6); margin-bottom: var(--space-6);">
+                        <div class="cost-chart-card">
+                            <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">Detailed Cost Breakdown
+                            </h4>
+                            <div class="cost-chart-container">
+                                <canvas id="detailed-breakdown-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div
+                                style="background: white; padding: var(--space-4); border-radius: var(--radius); box-shadow: var(--shadow);">
+                                <h6 style="color: var(--secondary); margin-bottom: var(--space-3);">Cost Parameters</h6>
+
+                                <div class="cost-slider-container">
+                                    <label
+                                        style="display: block; margin-bottom: var(--space-2); font-size: var(--font-sm); color: #666;">
+                                        Drilling cost per meter (KES)
+                                    </label>
+                                    <input type="range" class="cost-slider" id="drilling-cost-slider" min="10000"
+                                        max="25000" value="15000">
+                                    <div
+                                        style="display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666;">
+                                        <span id="drilling-min">KES 10,000</span>
+                                        <span id="drilling-value">KES 15,000</span>
+                                        <span id="drilling-max">KES 25,000</span>
+                                    </div>
+                                </div>
+
+                                <div class="cost-slider-container">
+                                    <label
+                                        style="display: block; margin-bottom: var(--space-2); font-size: var(--font-sm); color: #666;">
+                                        Casing cost per meter (KES)
+                                    </label>
+                                    <input type="range" class="cost-slider" id="casing-cost-slider" min="5000"
+                                        max="15000" value="8000">
+                                    <div
+                                        style="display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666;">
+                                        <span id="casing-min">KES 5,000</span>
+                                        <span id="casing-value">KES 8,000</span>
+                                        <span id="casing-max">KES 15,000</span>
+                                    </div>
+                                </div>
+
+                                <div class="cost-slider-container">
+                                    <label
+                                        style="display: block; margin-bottom: var(--space-2); font-size: var(--font-sm); color: #666;">
+                                        Contingency percentage
+                                    </label>
+                                    <input type="range" class="cost-slider" id="contingency-slider" min="5" max="25"
+                                        value="15">
+                                    <div
+                                        style="display: flex; justify-content: space-between; font-size: var(--font-sm); color: #666;">
+                                        <span id="contingency-min">5%</span>
+                                        <span id="contingency-value">15%</span>
+                                        <span id="contingency-max">25%</span>
+                                    </div>
+                                </div>
+
+                                <button class="btn btn-secondary" id="update-cost-parameters"
+                                    style="width: 100%; margin-top: var(--space-4);">
+                                    <i class="fas fa-calculator"></i> Update Cost Analysis
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cost Breakdown Details -->
+                    <div class="cost-chart-card">
+                        <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">Cost Breakdown Analysis</h4>
+                        <div id="cost-breakdown-details">
+                            <!-- Will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Investment Tab -->
+                <div id="investment-tab" class="tab-content" style="display: none;">
+                    <!-- Investment Cards -->
+                    <div
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-6); margin-bottom: var(--space-6);">
+                        <div class="investment-card">
+                            <div style="font-size: var(--font-sm); color: #666; margin-bottom: var(--space-2);">
+                                New Borehole Investment (25 recommended)
+                            </div>
+                            <div style="font-size: var(--font-3xl); font-weight: 700; color: var(--primary); margin-bottom: var(--space-2);"
+                                id="new-borehole-investment">
+                                KES 0
+                            </div>
+                            <div style="font-size: var(--font-xs); color: #666;">
+                                Based on borehole planning recommendations
+                            </div>
+                        </div>
+
+                        <div class="investment-card">
+                            <div style="font-size: var(--font-sm); color: #666; margin-bottom: var(--space-2);">
+                                Rehabilitation Investment
+                            </div>
+                            <div style="font-size: var(--font-3xl); font-weight: 700; color: var(--warning); margin-bottom: var(--space-2);"
+                                id="rehabilitation-investment">
+                                KES 0
+                            </div>
+                            <div style="font-size: var(--font-xs); color: #666;">
+                                <span id="rehab-count">0</span> boreholes need rehabilitation
+                            </div>
+                        </div>
+
+                        <div class="investment-card">
+                            <div style="font-size: var(--font-sm); color: #666; margin-bottom: var(--space-2);">
+                                Water Treatment Investment
+                            </div>
+                            <div style="font-size: var(--font-3xl); font-weight: 700; color: var(--info); margin-bottom: var(--space-2);"
+                                id="treatment-investment">
+                                KES 0
+                            </div>
+                            <div style="font-size: var(--font-xs); color: #666;">
+                                Based on water quality analysis
+                            </div>
+                        </div>
+
+                        <div class="investment-card">
+                            <div style="font-size: var(--font-sm); color: #666; margin-bottom: var(--space-2);">
+                                Total Required Investment
+                            </div>
+                            <div style="font-size: var(--font-3xl); font-weight: 700; color: var(--danger); margin-bottom: var(--space-2);"
+                                id="total-investment">
+                                KES 0
+                            </div>
+                            <div style="font-size: var(--font-xs); color: #666;">
+                                5-year implementation plan
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Investment Planning Charts -->
+                    <div class="cost-charts-grid" style="margin-bottom: var(--space-6);">
+                        <div class="cost-chart-card">
+                            <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">Budget Allocation</h4>
+                            <div class="cost-chart-container">
+                                <canvas id="budget-allocation-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="cost-chart-card">
+                            <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">Timeline & Phasing</h4>
+                            <div class="cost-chart-container">
+                                <canvas id="timeline-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Investment Recommendations -->
+                    <div class="cost-chart-card">
+                        <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">
+                            <i class="fas fa-lightbulb"></i> Investment Recommendations
+                        </h4>
+                        <div id="investment-recommendations">
+                            <!-- Will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Funding Tab -->
+                <div id="funding-tab" class="tab-content" style="display: none;">
+                    <!-- Funding Sources Table -->
+                    <div class="cost-table-container" style="margin-bottom: var(--space-6);">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
+                            <h4 style="color: var(--secondary);">
+                                <i class="fas fa-hand-holding-usd"></i> Potential Funding Sources
+                            </h4>
+                            <button class="btn btn-secondary btn-sm" id="add-funding-source">
+                                <i class="fas fa-plus"></i> Add Source
+                            </button>
+                        </div>
+                        <table class="cost-data-table" id="funding-sources-table">
+                            <thead>
+                                <tr>
+                                    <th>Funding Source</th>
+                                    <th>Potential Amount (KES)</th>
+                                    <th>Likelihood</th>
+                                    <th>Timeline</th>
+                                    <th>Requirements</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="funding-sources-body">
+                                <!-- Will be populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Funding Analysis Charts -->
+                    <div class="cost-charts-grid">
+                        <div class="cost-chart-card">
+                            <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">Funding Distribution
+                            </h4>
+                            <div class="cost-chart-container">
+                                <canvas id="funding-distribution-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="cost-chart-card">
+                            <h4 style="color: var(--secondary); margin-bottom: var(--space-4);">Funding Gap Analysis
+                            </h4>
+                            <div class="cost-chart-container">
+                                <canvas id="funding-gap-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cost Data Table -->
+                <div class="cost-table-container">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
+                        <h4 style="color: var(--secondary);">
+                            <i class="fas fa-table"></i> Cost Analysis Data
+                        </h4>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <button class="btn btn-secondary btn-sm" id="export-cost-csv">
+                                <i class="fas fa-download"></i> Export CSV
+                            </button>
+                            <button class="btn btn-sm" style="background: #f8f9fa;" onclick="showCostSimulator()">
+                                <i class="fas fa-calculator"></i> Cost Simulator
+                            </button>
+                        </div>
+                    </div>
+                    <table class="cost-data-table" id="cost-data-table">
+                        <thead>
+                            <tr>
+                                <th>Water Point</th>
+                                <th>Location</th>
+                                <th>Depth (m)</th>
+                                <th>Status</th>
+                                <th>Drilling Cost</th>
+                                <th>Equipment Cost</th>
+                                <th>Installation Cost</th>
+                                <th>Total Cost</th>
+                                <th>Cost per m³</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cost-table-body">
+                            <!-- Will be populated dynamically -->
+                        </tbody>
+                    </table>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4);">
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            Showing <span id="cost-table-start">1</span>-<span id="cost-table-end">10</span> of <span
+                                id="cost-table-total">0</span> records
+                        </div>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <button class="btn btn-sm" id="prev-cost-page" disabled style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <span style="padding: var(--space-2) var(--space-4); font-size: var(--font-sm);">Page
+                                <span id="current-cost-page">1</span></span>
+                            <button class="btn btn-sm" id="next-cost-page" disabled style="background: #f8f9fa;">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
+
+    <!-- Cost Analysis Script -->
+    <script>
+        // COST ANALYSIS SYSTEM - ENHANCED VERSION
+
+        // Application Configuration
+        const CostConfig = {
+            costParameters: {
+                drillingPerMeter: 15000,    // KES per meter
+                casingPerMeter: 8000,       // KES per meter
+                pumpSystem: 500000,         // KES
+                installation: 300000,       // KES
+                testing: 150000,            // KES
+                rehabilitation: 800000,     // KES per borehole
+                treatment: 500000,          // KES per treatment system
+                contingency: 0.15           // 15%
+            },
+            fundingSources: [
+                {
+                    name: 'County Government',
+                    potentialAmount: 50000000,
+                    likelihood: 'high',
+                    timeline: '1-2 years',
+                    requirements: 'Budget allocation and approval'
+                },
+                {
+                    name: 'National Government (WSTF)',
+                    potentialAmount: 100000000,
+                    likelihood: 'medium',
+                    timeline: '2-3 years',
+                    requirements: 'Project proposal and feasibility study'
+                },
+                {
+                    name: 'World Bank',
+                    potentialAmount: 150000000,
+                    likelihood: 'medium',
+                    timeline: '1-3 years',
+                    requirements: 'Detailed proposal and environmental assessment'
+                },
+                {
+                    name: 'USAID',
+                    potentialAmount: 80000000,
+                    likelihood: 'medium',
+                    timeline: '1-2 years',
+                    requirements: 'Partnership agreement and monitoring plan'
+                },
+                {
+                    name: 'Private Sector (PPP)',
+                    potentialAmount: 30000000,
+                    likelihood: 'low',
+                    timeline: '2-4 years',
+                    requirements: 'Business case and partnership agreement'
+                },
+                {
+                    name: 'Community Contribution',
+                    potentialAmount: 20000000,
+                    likelihood: 'high',
+                    timeline: '1 year',
+                    requirements: 'Community organization and commitment'
+                }
+            ]
+        };
+
+        // Application State
+        const CostState = {
+            waterPoints: [],
+            filteredPoints: [],
+            costStats: {},
+            charts: {},
+            currentTab: 'overview',
+            isLoading: true,
+            subcounties: new Set(),
+            currentPage: 1,
+            pageSize: 10
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                showLoading('Initializing Cost Analysis System...');
+                initializeEventListeners();
+                await loadCostData();
+                initializeCharts();
+                processCostData();
+                updateCostStatistics();
+                updateCostUI();
+                hideLoading();
+                showNotification('Cost analysis system loaded successfully!', 'success');
+            } catch (error) {
+                console.error('Failed to initialize cost analysis application:', error);
+                showNotification('Error loading cost analysis: ' + error.message, 'error');
+                hideLoading();
+            }
+        });
+
+        // Load cost data
+        async function loadCostData() {
+            try {
+                const response = await fetch('Garisa_water_point.json');
+                if (!response.ok) {
+                    throw new Error(`Failed to load cost data: ${response.status}`);
+                }
+
+                const dataset = await response.json();
+
+                if (dataset && dataset.features) {
+                    CostState.waterPoints = dataset.features.map(feature => {
+                        const attrs = feature.attributes || {};
+                        const geometry = feature.geometry || {};
+
+                        // Parse parameters
+                        const depth = parseFloat(attrs.well_depth) || 0;
+                        const yieldValue = parseFloat(attrs.yield) || 0;
+                        const status = attrs.operation_ || 'Unknown';
+
+                        // Calculate costs
+                        const costs = calculateBoreholeCosts(depth);
+                        const costPerCubicMeter = yieldValue > 0 ? costs.total / yieldValue : 0;
+
+                        // Extract subcounty
+                        const subcounty = attrs.admin_2 || attrs.subcounty || '';
+                        if (subcounty && subcounty.trim()) {
+                            CostState.subcounties.add(subcounty.trim());
+                        }
+
+                        return {
+                            fid: attrs.FID || 0,
+                            name: attrs.name || 'Unnamed Water Point',
+                            latitude: attrs.latitude || geometry.y || 0,
+                            longitude: attrs.longitude || geometry.x || 0,
+                            depth: depth,
+                            yield: yieldValue,
+                            status: status,
+                            admin_1: attrs.admin_1 || 'Garissa',
+                            admin_2: subcounty,
+                            admin_3: attrs.admin_3 || attrs.ward || '',
+                            water_point_type: determineWaterPointType(attrs.name, depth),
+                            drillingCost: costs.drilling,
+                            equipmentCost: costs.equipment,
+                            installationCost: costs.installation,
+                            totalCost: costs.total,
+                            costPerCubicMeter: costPerCubicMeter,
+                            rehabilitationNeeded: status.toLowerCase().includes('non-operational'),
+                            treatmentNeeded: parseFloat(attrs.ec) > 1000 || parseFloat(attrs.fluoride) > 1.5
+                        };
+                    });
+
+                    CostState.filteredPoints = [...CostState.waterPoints];
+                    console.log(`Loaded ${CostState.waterPoints.length} water points for cost analysis`);
+
+                    // Populate filters
+                    populateSubcountyFilter();
+                    populateSliderValues();
+                } else {
+                    throw new Error('Invalid data format');
+                }
+            } catch (error) {
+                console.error('Error loading cost data:', error);
+                createSampleCostData();
+                showNotification('Using sample data - real data not available', 'warning');
+            }
+        }
+
+        // Create sample cost data for demonstration
+        function createSampleCostData() {
+            const sampleSubcounties = ['Dadaab', 'Fafi', 'Garissa Township', 'Balambala', 'Ijara', 'Lagdera'];
+
+            CostState.waterPoints = Array.from({ length: 80 }, (_, i) => {
+                const subcounty = sampleSubcounties[Math.floor(Math.random() * sampleSubcounties.length)];
+                CostState.subcounties.add(subcounty);
+
+                const depth = 50 + Math.random() * 150;
+                const yieldValue = 5 + Math.random() * 45;
+                const status = ['Operational', 'Non-operational', 'Temporarily non-operational'][Math.floor(Math.random() * 3)];
+                const costs = calculateBoreholeCosts(depth);
+                const costPerCubicMeter = yieldValue > 0 ? costs.total / yieldValue : 0;
+
+                return {
+                    fid: i + 1,
+                    name: `Water Point ${i + 1}`,
+                    latitude: 0.1 + Math.random() * 1.5,
+                    longitude: 39.5 + Math.random() * 2,
+                    depth: depth,
+                    yield: yieldValue,
+                    status: status,
+                    admin_1: 'Garissa',
+                    admin_2: subcounty,
+                    admin_3: `Ward ${Math.floor(Math.random() * 5) + 1}`,
+                    water_point_type: 'Borehole',
+                    drillingCost: costs.drilling,
+                    equipmentCost: costs.equipment,
+                    installationCost: costs.installation,
+                    totalCost: costs.total,
+                    costPerCubicMeter: costPerCubicMeter,
+                    rehabilitationNeeded: status === 'Non-operational',
+                    treatmentNeeded: Math.random() > 0.7
+                };
+            });
+
+            CostState.filteredPoints = [...CostState.waterPoints];
+            populateSubcountyFilter();
+            populateSliderValues();
+        }
+
+        // Calculate borehole costs
+        function calculateBoreholeCosts(depth) {
+            const params = CostConfig.costParameters;
+
+            const drilling = depth * params.drillingPerMeter;
+            const casing = depth * params.casingPerMeter;
+            const equipment = params.pumpSystem + params.testing;
+            const installation = params.installation;
+
+            const subtotal = drilling + casing + equipment + installation;
+            const contingency = subtotal * params.contingency;
+            const total = subtotal + contingency;
+
+            return {
+                drilling: Math.round(drilling),
+                casing: Math.round(casing),
+                equipment: Math.round(equipment),
+                installation: Math.round(installation),
+                contingency: Math.round(contingency),
+                total: Math.round(total)
+            };
+        }
+
+        // Determine water point type
+        function determineWaterPointType(name, depth) {
+            const nameStr = (name || '').toLowerCase();
+            const depthNum = parseFloat(depth) || 0;
+
+            if (nameStr.includes('bh') || nameStr.includes('borehole') || depthNum > 30) {
+                return 'Borehole';
+            } else if (nameStr.includes('shallow') || nameStr.includes('well') || depthNum <= 30) {
+                return 'Shallow Well';
+            } else if (nameStr.includes('spring')) {
+                return 'Spring';
+            } else {
+                return 'Water Point';
+            }
+        }
+
+        // Populate subcounty filter dropdown
+        function populateSubcountyFilter() {
+            const filter = document.getElementById('subcounty-filter');
+            if (!filter) return;
+
+            filter.innerHTML = '<option value="all">All Sub-Counties</option>';
+
+            Array.from(CostState.subcounties).sort().forEach(subcounty => {
+                if (subcounty && subcounty.trim()) {
+                    const option = document.createElement('option');
+                    option.value = subcounty;
+                    option.textContent = subcounty;
+                    filter.appendChild(option);
+                }
+            });
+        }
+
+        // Populate slider values
+        function populateSliderValues() {
+            const drillingSlider = document.getElementById('drilling-cost-slider');
+            const casingSlider = document.getElementById('casing-cost-slider');
+            const contingencySlider = document.getElementById('contingency-slider');
+
+            if (drillingSlider) {
+                drillingSlider.value = CostConfig.costParameters.drillingPerMeter;
+                updateSliderDisplay('drilling', drillingSlider.value);
+            }
+
+            if (casingSlider) {
+                casingSlider.value = CostConfig.costParameters.casingPerMeter;
+                updateSliderDisplay('casing', casingSlider.value);
+            }
+
+            if (contingencySlider) {
+                contingencySlider.value = CostConfig.costParameters.contingency * 100;
+                updateSliderDisplay('contingency', contingencySlider.value);
+            }
+        }
+
+        // Update slider display
+        function updateSliderDisplay(type, value) {
+            if (type === 'drilling') {
+                document.getElementById('drilling-value').textContent = formatCurrency(parseInt(value));
+                document.getElementById('drilling-min').textContent = formatCurrency(10000);
+                document.getElementById('drilling-max').textContent = formatCurrency(25000);
+            } else if (type === 'casing') {
+                document.getElementById('casing-value').textContent = formatCurrency(parseInt(value));
+                document.getElementById('casing-min').textContent = formatCurrency(5000);
+                document.getElementById('casing-max').textContent = formatCurrency(15000);
+            } else if (type === 'contingency') {
+                document.getElementById('contingency-value').textContent = value + '%';
+                document.getElementById('contingency-min').textContent = '5%';
+                document.getElementById('contingency-max').textContent = '25%';
+            }
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Depth vs Cost Chart
+            const depthCostCtx = document.getElementById('depth-cost-chart');
+            if (depthCostCtx) {
+                CostState.charts.depthCost = new Chart(depthCostCtx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Borehole Cost vs Depth',
+                            data: [],
+                            backgroundColor: 'rgba(30, 107, 82, 0.7)',
+                            borderColor: 'rgba(30, 107, 82, 1)',
+                            borderWidth: 1,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Depth (meters)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: '#f0f0f0'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Total Cost (KES)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: '#f0f0f0'
+                                },
+                                ticks: {
+                                    callback: function (value) {
+                                        return formatCurrencyShort(value);
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const point = context.raw;
+                                        return `Depth: ${point.x}m | Cost: ${formatCurrency(point.y)}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Cost vs Yield Chart
+            const costYieldCtx = document.getElementById('cost-yield-chart');
+            if (costYieldCtx) {
+                CostState.charts.costYield = new Chart(costYieldCtx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [{
+                            label: 'Cost vs Water Yield',
+                            data: [],
+                            backgroundColor: 'rgba(52, 152, 219, 0.7)',
+                            borderColor: 'rgba(52, 152, 219, 1)',
+                            borderWidth: 1,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Yield (m³/hr)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: '#f0f0f0'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Total Cost (KES)',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                },
+                                grid: {
+                                    color: '#f0f0f0'
+                                },
+                                ticks: {
+                                    callback: function (value) {
+                                        return formatCurrencyShort(value);
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const point = context.raw;
+                                        return `Yield: ${point.x}m³/hr | Cost: ${formatCurrency(point.y)} | Cost/m³: ${formatCurrency(point.costPerM3 || 0)}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Detailed Breakdown Chart
+            const breakdownCtx = document.getElementById('detailed-breakdown-chart');
+            if (breakdownCtx) {
+                CostState.charts.breakdown = new Chart(breakdownCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Drilling', 'Casing', 'Pump System', 'Testing', 'Installation', 'Contingency'],
+                        datasets: [{
+                            data: [0, 0, 0, 0, 0, 0],
+                            backgroundColor: [
+                                '#1e6b52',  // Primary green
+                                '#2a8c6c',  // Light green
+                                '#d4a017',  // Gold
+                                '#e67e22',  // Orange
+                                '#3498db',  // Blue
+                                '#95a5a6'   // Gray
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((value / total) * 100).toFixed(1);
+                                        return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Budget Allocation Chart
+            const budgetCtx = document.getElementById('budget-allocation-chart');
+            if (budgetCtx) {
+                CostState.charts.budget = new Chart(budgetCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['New Boreholes', 'Rehabilitation', 'Water Treatment', 'Maintenance', 'Training'],
+                        datasets: [{
+                            data: [0, 0, 0, 0, 0],
+                            backgroundColor: [
+                                '#1e6b52',  // Primary green
+                                '#f39c12',  // Orange
+                                '#3498db',  // Blue
+                                '#9b59b6',  // Purple
+                                '#e74c3c'   // Red
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const label = context.label || '';
+                                        const value = context.raw || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((value / total) * 100).toFixed(1);
+                                        return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Funding Distribution Chart
+            const fundingCtx = document.getElementById('funding-distribution-chart');
+            if (fundingCtx) {
+                CostState.charts.funding = new Chart(fundingCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'Potential Funding (KES)',
+                            data: [],
+                            backgroundColor: '#d4a017',
+                            borderColor: '#b68c14',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Amount (KES)'
+                                },
+                                ticks: {
+                                    callback: function (value) {
+                                        return formatCurrencyShort(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Process cost data
+        function processCostData() {
+            const stats = {
+                totalPoints: CostState.filteredPoints.length,
+                boreholes: [],
+                totalDepth: 0,
+                avgDepth: 0,
+                minDepth: Infinity,
+                maxDepth: 0,
+                totalCost: 0,
+                avgCost: 0,
+                minCost: Infinity,
+                maxCost: 0,
+                nonOperationalCount: 0,
+                treatmentNeededCount: 0,
+                depthCategories: {
+                    shallow: { count: 0, avgCost: 0, totalCost: 0 },
+                    medium: { count: 0, avgCost: 0, totalCost: 0 },
+                    deep: { count: 0, avgCost: 0, totalCost: 0 },
+                    veryDeep: { count: 0, avgCost: 0, totalCost: 0 }
+                }
+            };
+
+            // Filter boreholes only
+            stats.boreholes = CostState.filteredPoints.filter(point =>
+                point.water_point_type === 'Borehole' && point.depth > 0
+            );
+
+            // Calculate statistics
+            stats.boreholes.forEach(borehole => {
+                const depth = borehole.depth;
+                const totalCost = borehole.totalCost;
+
+                stats.totalDepth += depth;
+                stats.totalCost += totalCost;
+
+                stats.minDepth = Math.min(stats.minDepth, depth);
+                stats.maxDepth = Math.max(stats.maxDepth, depth);
+                stats.minCost = Math.min(stats.minCost, totalCost);
+                stats.maxCost = Math.max(stats.maxCost, totalCost);
+
+                // Count non-operational
+                if (borehole.rehabilitationNeeded) {
+                    stats.nonOperationalCount++;
+                }
+
+                // Count treatment needed
+                if (borehole.treatmentNeeded) {
+                    stats.treatmentNeededCount++;
+                }
+
+                // Categorize by depth
+                if (depth <= 50) {
+                    stats.depthCategories.shallow.count++;
+                    stats.depthCategories.shallow.totalCost += totalCost;
+                } else if (depth <= 100) {
+                    stats.depthCategories.medium.count++;
+                    stats.depthCategories.medium.totalCost += totalCost;
+                } else if (depth <= 150) {
+                    stats.depthCategories.deep.count++;
+                    stats.depthCategories.deep.totalCost += totalCost;
+                } else {
+                    stats.depthCategories.veryDeep.count++;
+                    stats.depthCategories.veryDeep.totalCost += totalCost;
+                }
+            });
+
+            // Calculate averages
+            if (stats.boreholes.length > 0) {
+                stats.avgDepth = stats.totalDepth / stats.boreholes.length;
+                stats.avgCost = stats.totalCost / stats.boreholes.length;
+
+                // Calculate average costs per depth category
+                if (stats.depthCategories.shallow.count > 0) {
+                    stats.depthCategories.shallow.avgCost = stats.depthCategories.shallow.totalCost / stats.depthCategories.shallow.count;
+                }
+                if (stats.depthCategories.medium.count > 0) {
+                    stats.depthCategories.medium.avgCost = stats.depthCategories.medium.totalCost / stats.depthCategories.medium.count;
+                }
+                if (stats.depthCategories.deep.count > 0) {
+                    stats.depthCategories.deep.avgCost = stats.depthCategories.deep.totalCost / stats.depthCategories.deep.count;
+                }
+                if (stats.depthCategories.veryDeep.count > 0) {
+                    stats.depthCategories.veryDeep.avgCost = stats.depthCategories.veryDeep.totalCost / stats.depthCategories.veryDeep.count;
+                }
+            }
+
+            CostState.costStats = stats;
+        }
+
+        // Update cost statistics
+        function updateCostStatistics() {
+            const stats = CostState.costStats;
+
+            // Update statistics bar
+            document.getElementById('total-boreholes').textContent = stats.boreholes.length;
+            document.getElementById('avg-borehole-cost').textContent = formatCurrency(stats.avgCost);
+            document.getElementById('avg-depth').textContent = stats.avgDepth.toFixed(0) + ' m';
+            document.getElementById('non-operational-count').textContent = stats.nonOperationalCount;
+
+            // Calculate and update investment requirements
+            const newBoreholeCost = calculateNewBoreholeInvestment();
+            const rehabCost = calculateRehabilitationInvestment();
+            const treatmentCost = calculateTreatmentInvestment();
+            const totalInvestment = newBoreholeCost + rehabCost + treatmentCost;
+
+            document.getElementById('total-new-investment').textContent = formatCurrency(newBoreholeCost);
+            document.getElementById('total-rehab-cost').textContent = formatCurrency(rehabCost);
+            document.getElementById('new-borehole-investment').textContent = formatCurrency(newBoreholeCost);
+            document.getElementById('rehabilitation-investment').textContent = formatCurrency(rehabCost);
+            document.getElementById('treatment-investment').textContent = formatCurrency(treatmentCost);
+            document.getElementById('total-investment').textContent = formatCurrency(totalInvestment);
+            document.getElementById('rehab-count').textContent = stats.nonOperationalCount;
+
+            // Update charts data
+            updateChartsData();
+            updateCostBreakdownDetails();
+            updateInvestmentRecommendations();
+            updateFundingTable();
+        }
+
+        // Calculate new borehole investment
+        function calculateNewBoreholeInvestment() {
+            const stats = CostState.costStats;
+            const recommendedBoreholes = 25; // Based on planning analysis
+            return stats.avgCost * recommendedBoreholes;
+        }
+
+        // Calculate rehabilitation investment
+        function calculateRehabilitationInvestment() {
+            const stats = CostState.costStats;
+            const rehabCostPerBorehole = CostConfig.costParameters.rehabilitation;
+            return stats.nonOperationalCount * rehabCostPerBorehole;
+        }
+
+        // Calculate treatment investment
+        function calculateTreatmentInvestment() {
+            const stats = CostState.costStats;
+            const treatmentCostPerBorehole = CostConfig.costParameters.treatment;
+            return stats.treatmentNeededCount * treatmentCostPerBorehole;
+        }
+
+        // Update charts data
+        function updateChartsData() {
+            const stats = CostState.costStats;
+
+            // Update Depth vs Cost chart
+            if (CostState.charts.depthCost) {
+                const depthCostData = stats.boreholes.map(borehole => ({
+                    x: borehole.depth,
+                    y: borehole.totalCost
+                }));
+                CostState.charts.depthCost.data.datasets[0].data = depthCostData;
+                CostState.charts.depthCost.update();
+            }
+
+            // Update Cost vs Yield chart
+            if (CostState.charts.costYield) {
+                const costYieldData = stats.boreholes.map(borehole => ({
+                    x: borehole.yield,
+                    y: borehole.totalCost,
+                    costPerM3: borehole.costPerCubicMeter
+                }));
+                CostState.charts.costYield.data.datasets[0].data = costYieldData;
+                CostState.charts.costYield.update();
+            }
+
+            // Update breakdown chart with average costs
+            if (CostState.charts.breakdown && stats.boreholes.length > 0) {
+                const avgDepth = stats.avgDepth;
+                const costs = calculateBoreholeCosts(avgDepth);
+
+                CostState.charts.breakdown.data.datasets[0].data = [
+                    costs.drilling,
+                    costs.casing,
+                    CostConfig.costParameters.pumpSystem,
+                    CostConfig.costParameters.testing,
+                    CostConfig.costParameters.installation,
+                    costs.contingency
+                ];
+                CostState.charts.breakdown.update();
+            }
+
+            // Update budget allocation chart
+            if (CostState.charts.budget) {
+                const newBoreholeCost = calculateNewBoreholeInvestment();
+                const rehabCost = calculateRehabilitationInvestment();
+                const treatmentCost = calculateTreatmentInvestment();
+                const maintenanceCost = newBoreholeCost * 0.10; // 10% for maintenance
+                const trainingCost = 5000000; // Fixed training cost
+
+                CostState.charts.budget.data.datasets[0].data = [
+                    newBoreholeCost,
+                    rehabCost,
+                    treatmentCost,
+                    maintenanceCost,
+                    trainingCost
+                ];
+                CostState.charts.budget.update();
+            }
+
+            // Update funding distribution chart
+            if (CostState.charts.funding) {
+                const labels = CostConfig.fundingSources.map(source => source.name);
+                const data = CostConfig.fundingSources.map(source => source.potentialAmount);
+
+                CostState.charts.funding.data.labels = labels;
+                CostState.charts.funding.data.datasets[0].data = data;
+                CostState.charts.funding.update();
+            }
+        }
+
+        // Update cost breakdown details
+        function updateCostBreakdownDetails() {
+            const stats = CostState.costStats;
+            const avgDepth = stats.avgDepth || 100;
+            const costs = calculateBoreholeCosts(avgDepth);
+            const total = costs.total;
+
+            const breakdownDetails = document.getElementById('cost-breakdown-details');
+            if (!breakdownDetails) return;
+
+            breakdownDetails.innerHTML = `
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); margin-bottom: var(--space-4);">
+                    <div style="font-weight: 600;">Component</div>
+                    <div style="font-weight: 600; text-align: right;">Amount (KES)</div>
+                    <div style="font-weight: 600; text-align: right;">Percentage</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid #eee;">
+                    <div>Drilling (${avgDepth.toFixed(0)}m × ${formatCurrency(CostConfig.costParameters.drillingPerMeter)}/m)</div>
+                    <div style="text-align: right; font-weight: 600;">${formatCurrency(costs.drilling)}</div>
+                    <div style="text-align: right; color: #666;">${((costs.drilling / total) * 100).toFixed(1)}%</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid #eee;">
+                    <div>Casing (${avgDepth.toFixed(0)}m × ${formatCurrency(CostConfig.costParameters.casingPerMeter)}/m)</div>
+                    <div style="text-align: right; font-weight: 600;">${formatCurrency(costs.casing)}</div>
+                    <div style="text-align: right; color: #666;">${((costs.casing / total) * 100).toFixed(1)}%</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid #eee;">
+                    <div>Pump System & Testing</div>
+                    <div style="text-align: right; font-weight: 600;">${formatCurrency(costs.equipment)}</div>
+                    <div style="text-align: right; color: #666;">${((costs.equipment / total) * 100).toFixed(1)}%</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid #eee;">
+                    <div>Installation</div>
+                    <div style="text-align: right; font-weight: 600;">${formatCurrency(costs.installation)}</div>
+                    <div style="text-align: right; color: #666;">${((costs.installation / total) * 100).toFixed(1)}%</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); padding: var(--space-2) 0; border-bottom: 2px solid var(--secondary);">
+                    <div>Contingency (${(CostConfig.costParameters.contingency * 100).toFixed(0)}%)</div>
+                    <div style="text-align: right; font-weight: 600; color: var(--warning);">${formatCurrency(costs.contingency)}</div>
+                    <div style="text-align: right; color: var(--warning);">${((costs.contingency / total) * 100).toFixed(1)}%</div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--space-4); padding: var(--space-4) 0; background: #f8f9fa; border-radius: var(--radius); margin-top: var(--space-4);">
+                    <div style="font-weight: 700; color: var(--primary);">Total Cost</div>
+                    <div style="text-align: right; font-weight: 700; color: var(--primary); font-size: var(--font-lg);">${formatCurrency(total)}</div>
+                    <div style="text-align: right; font-weight: 700; color: var(--primary);">100%</div>
+                </div>
+            `;
+        }
+
+        // Update investment recommendations
+        function updateInvestmentRecommendations() {
+            const stats = CostState.costStats;
+            const recommendationsDiv = document.getElementById('investment-recommendations');
+
+            if (!recommendationsDiv) return;
+
+            let recommendations = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4);">
+                    <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--primary);">
+                        <div style="font-weight: 600; color: var(--primary); margin-bottom: var(--space-2);">
+                            <i class="fas fa-hard-hat"></i> Priority 1: Rehabilitation
+                        </div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            ${stats.nonOperationalCount} non-operational boreholes need rehabilitation at estimated cost of ${formatCurrency(calculateRehabilitationInvestment())}. Immediate impact on water access.
+                        </div>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--info);">
+                        <div style="font-weight: 600; color: var(--info); margin-bottom: var(--space-2);">
+                            <i class="fas fa-filter"></i> Priority 2: Water Treatment
+                        </div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            ${stats.treatmentNeededCount} boreholes need water quality treatment at estimated cost of ${formatCurrency(calculateTreatmentInvestment())}. Essential for health and safety.
+                        </div>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: var(--space-4); border-radius: var(--radius); border-left: 4px solid var(--success);">
+                        <div style="font-weight: 600; color: var(--success); margin-bottom: var(--space-2);">
+                            <i class="fas fa-plus-circle"></i> Priority 3: New Development
+                        </div>
+                        <div style="font-size: var(--font-sm); color: #666;">
+                            25 new boreholes recommended at estimated cost of ${formatCurrency(calculateNewBoreholeInvestment())}. Target areas with low water coverage.
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: var(--space-4); padding: var(--space-4); background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-radius: var(--radius);">
+                    <div style="font-weight: 600; color: var(--dark); margin-bottom: var(--space-2);">
+                        <i class="fas fa-lightbulb"></i> Key Recommendations:
+                    </div>
+                    <ul style="margin-left: var(--space-4); color: #666; font-size: var(--font-sm);">
+                        <li>Implement phased approach starting with rehabilitation</li>
+                        <li>Seek diversified funding sources</li>
+                        <li>Consider depth optimization to balance cost and yield</li>
+                        <li>Include community training and capacity building</li>
+                        <li>Establish maintenance fund for sustainability</li>
+                    </ul>
+                </div>
+            `;
+
+            recommendationsDiv.innerHTML = recommendations;
+        }
+
+        // Update funding table
+        function updateFundingTable() {
+            const fundingBody = document.getElementById('funding-sources-body');
+            if (!fundingBody) return;
+
+            let html = '';
+            CostConfig.fundingSources.forEach((source, index) => {
+                let likelihoodClass = 'funding-medium';
+                if (source.likelihood === 'high') likelihoodClass = 'funding-high';
+                if (source.likelihood === 'low') likelihoodClass = 'funding-low';
+
+                html += `
+                    <tr>
+                        <td>${source.name}</td>
+                        <td style="font-weight: 600;">${formatCurrency(source.potentialAmount)}</td>
+                        <td><span class="funding-indicator ${likelihoodClass}">${source.likelihood}</span></td>
+                        <td>${source.timeline}</td>
+                        <td>${source.requirements}</td>
+                        <td>
+                            <button class="btn btn-sm" onclick="editFundingSource(${index})" style="background: #f8f9fa; padding: 2px 6px;">
+                                <i class="fas fa-edit" style="font-size: 0.8em;"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            fundingBody.innerHTML = html;
+        }
+
+        // Update cost UI
+        function updateCostUI() {
+            updateCostTable();
+        }
+
+        // Update cost table
+        function updateCostTable() {
+            const tableBody = document.getElementById('cost-table-body');
+            if (!tableBody) return;
+
+            tableBody.innerHTML = '';
+
+            const startIndex = (CostState.currentPage - 1) * CostState.pageSize;
+            const endIndex = Math.min(startIndex + CostState.pageSize, CostState.filteredPoints.length);
+            const pageData = CostState.filteredPoints.slice(startIndex, endIndex);
+
+            pageData.forEach((point, index) => {
+                const row = document.createElement('tr');
+
+                // Determine status color
+                let statusColor;
+                if (point.status.toLowerCase().includes('operational') && !point.status.toLowerCase().includes('non')) {
+                    statusColor = 'var(--success)';
+                } else if (point.status.toLowerCase().includes('non-operational')) {
+                    statusColor = 'var(--danger)';
+                } else if (point.status.toLowerCase().includes('temporarily')) {
+                    statusColor = 'var(--warning)';
+                } else {
+                    statusColor = '#95a5a6';
+                }
+
+                row.innerHTML = `
+                    <td><strong>${point.name}</strong></td>
+                    <td>${point.admin_2 || 'N/A'}</td>
+                    <td>${point.depth.toFixed(0)}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: var(--space-2);">
+                            <div style="width: 8px; height: 8px; border-radius: 50%; background-color: ${statusColor};"></div>
+                            ${point.status}
+                        </div>
+                    </td>
+                    <td>${formatCurrency(point.drillingCost)}</td>
+                    <td>${formatCurrency(point.equipmentCost)}</td>
+                    <td>${formatCurrency(point.installationCost)}</td>
+                    <td style="font-weight: 600; color: var(--primary);">${formatCurrency(point.totalCost)}</td>
+                    <td>${point.costPerCubicMeter > 0 ? formatCurrency(point.costPerCubicMeter) : 'N/A'}</td>
+                    <td>
+                        <button class="btn btn-sm" onclick="showCostDetails(${point.fid})" style="background: #f8f9fa; padding: 2px 6px;">
+                            <i class="fas fa-info-circle" style="font-size: 0.8em;"></i>
+                        </button>
+                    </td>
+                `;
+
+                tableBody.appendChild(row);
+            });
+
+            // Update table info
+            document.getElementById('cost-table-start').textContent = startIndex + 1;
+            document.getElementById('cost-table-end').textContent = endIndex;
+            document.getElementById('cost-table-total').textContent = CostState.filteredPoints.length;
+            document.getElementById('current-cost-page').textContent = CostState.currentPage;
+
+            // Update pagination buttons
+            const prevButton = document.getElementById('prev-cost-page');
+            const nextButton = document.getElementById('next-cost-page');
+            prevButton.disabled = CostState.currentPage === 1;
+            nextButton.disabled = endIndex >= CostState.filteredPoints.length;
+        }
+
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.dataset.tab;
+                    switchCostTab(tabId);
+                });
+            });
+
+            // Filter controls
+            document.getElementById('apply-cost-filters').addEventListener('click', applyCostFilters);
+            document.getElementById('clear-cost-filters').addEventListener('click', resetCostFilters);
+            document.getElementById('refresh-cost').addEventListener('click', refreshCostData);
+
+            // Export buttons
+            document.getElementById('export-cost-report').addEventListener('click', exportCostReport);
+            document.getElementById('export-cost-csv').addEventListener('click', exportCostCSV);
+
+            // Cost parameter updates
+            document.getElementById('update-cost-parameters').addEventListener('click', updateCostParameters);
+
+            // Slider event listeners
+            const drillingSlider = document.getElementById('drilling-cost-slider');
+            const casingSlider = document.getElementById('casing-cost-slider');
+            const contingencySlider = document.getElementById('contingency-slider');
+
+            if (drillingSlider) {
+                drillingSlider.addEventListener('input', function () {
+                    updateSliderDisplay('drilling', this.value);
+                });
+            }
+
+            if (casingSlider) {
+                casingSlider.addEventListener('input', function () {
+                    updateSliderDisplay('casing', this.value);
+                });
+            }
+
+            if (contingencySlider) {
+                contingencySlider.addEventListener('input', function () {
+                    updateSliderDisplay('contingency', this.value);
+                });
+            }
+
+            // Chart type buttons
+            document.querySelectorAll('[data-chart-type]').forEach(button => {
+                button.addEventListener('click', function () {
+                    const chartType = this.dataset.chartType;
+                    const chartCard = this.closest('.cost-chart-card');
+                    const chartId = chartCard.querySelector('canvas').id;
+                    switchCostChartType(chartId, chartType);
+                });
+            });
+
+            // Pagination
+            document.getElementById('prev-cost-page').addEventListener('click', () => {
+                if (CostState.currentPage > 1) {
+                    CostState.currentPage--;
+                    updateCostTable();
+                }
+            });
+
+            document.getElementById('next-cost-page').addEventListener('click', () => {
+                const totalPages = Math.ceil(CostState.filteredPoints.length / CostState.pageSize);
+                if (CostState.currentPage < totalPages) {
+                    CostState.currentPage++;
+                    updateCostTable();
+                }
+            });
+
+            // Add funding source button
+            document.getElementById('add-funding-source')?.addEventListener('click', addFundingSource);
+        }
+
+        // Switch between cost tabs
+        function switchCostTab(tabId) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.tab === tabId) {
+                    tab.classList.add('active');
+                }
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+                content.style.display = 'none';
+            });
+
+            const tabContent = document.getElementById(tabId + '-tab');
+            if (tabContent) {
+                tabContent.classList.add('active');
+                tabContent.style.display = 'block';
+            }
+
+            CostState.currentTab = tabId;
+        }
+
+        // Apply cost filters
+        function applyCostFilters() {
+            const depthFilter = document.getElementById('depth-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+            const subcountyFilter = document.getElementById('subcounty-filter').value;
+            const costRangeFilter = document.getElementById('cost-range-filter').value;
+
+            CostState.filteredPoints = CostState.waterPoints.filter(point => {
+                // Depth filter
+                if (depthFilter !== 'all') {
+                    if (depthFilter === 'shallow' && point.depth > 50) return false;
+                    if (depthFilter === 'medium' && (point.depth <= 50 || point.depth > 100)) return false;
+                    if (depthFilter === 'deep' && (point.depth <= 100 || point.depth > 150)) return false;
+                    if (depthFilter === 'very-deep' && point.depth <= 150) return false;
+                }
+
+                // Status filter
+                if (statusFilter !== 'all' && point.status !== statusFilter) {
+                    return false;
+                }
+
+                // Subcounty filter
+                if (subcountyFilter !== 'all' && point.admin_2 !== subcountyFilter) {
+                    return false;
+                }
+
+                // Cost range filter
+                if (costRangeFilter !== 'all') {
+                    if (costRangeFilter === 'low' && point.totalCost > 2000000) return false;
+                    if (costRangeFilter === 'medium' && (point.totalCost <= 2000000 || point.totalCost > 4000000)) return false;
+                    if (costRangeFilter === 'high' && point.totalCost <= 4000000) return false;
+                }
+
+                return true;
+            });
+
+            CostState.currentPage = 1;
+            processCostData();
+            updateCostStatistics();
+            updateCostUI();
+
+            showNotification(`Filtered to ${CostState.filteredPoints.length} water points`, 'success');
+        }
+
+        // Reset cost filters
+        function resetCostFilters() {
+            document.getElementById('depth-filter').value = 'all';
+            document.getElementById('status-filter').value = 'all';
+            document.getElementById('subcounty-filter').value = 'all';
+            document.getElementById('cost-range-filter').value = 'all';
+
+            CostState.filteredPoints = [...CostState.waterPoints];
+            CostState.currentPage = 1;
+
+            processCostData();
+            updateCostStatistics();
+            updateCostUI();
+
+            showNotification('Cost filters reset', 'info');
+        }
+
+        // Refresh cost data
+        function refreshCostData() {
+            showLoading('Refreshing cost analysis data...');
+            setTimeout(() => {
+                processCostData();
+                updateCostStatistics();
+                updateCostUI();
+                hideLoading();
+                showNotification('Cost analysis data refreshed successfully', 'success');
+            }, 1000);
+        }
+
+        // Update cost parameters
+        function updateCostParameters() {
+            const drillingSlider = document.getElementById('drilling-cost-slider');
+            const casingSlider = document.getElementById('casing-cost-slider');
+            const contingencySlider = document.getElementById('contingency-slider');
+
+            if (drillingSlider) {
+                CostConfig.costParameters.drillingPerMeter = parseInt(drillingSlider.value);
+            }
+
+            if (casingSlider) {
+                CostConfig.costParameters.casingPerMeter = parseInt(casingSlider.value);
+            }
+
+            if (contingencySlider) {
+                CostConfig.costParameters.contingency = parseInt(contingencySlider.value) / 100;
+            }
+
+            // Recalculate all costs
+            CostState.waterPoints.forEach(point => {
+                const costs = calculateBoreholeCosts(point.depth);
+                point.drillingCost = costs.drilling;
+                point.equipmentCost = costs.equipment;
+                point.installationCost = costs.installation;
+                point.totalCost = costs.total;
+                point.costPerCubicMeter = point.yield > 0 ? costs.total / point.yield : 0;
+            });
+
+            processCostData();
+            updateCostStatistics();
+            updateCostUI();
+
+            showNotification('Cost parameters updated successfully', 'success');
+        }
+
+        // Switch chart type
+        function switchCostChartType(chartId, chartType) {
+            if (CostState.charts[chartId.replace('-chart', '')]) {
+                CostState.charts[chartId.replace('-chart', '')].config.type = chartType;
+                CostState.charts[chartId.replace('-chart', '')].update();
+                showNotification(`Switched to ${chartType} chart`, 'info');
+            }
+        }
+
+        // Add funding source
+        function addFundingSource() {
+            const name = prompt('Enter funding source name:');
+            if (!name) return;
+
+            const amount = prompt('Enter potential amount (KES):');
+            if (!amount) return;
+
+            const likelihood = prompt('Enter likelihood (high/medium/low):');
+            if (!likelihood) return;
+
+            const timeline = prompt('Enter timeline:');
+            if (!timeline) return;
+
+            const requirements = prompt('Enter requirements:');
+            if (!requirements) return;
+
+            CostConfig.fundingSources.push({
+                name: name,
+                potentialAmount: parseInt(amount),
+                likelihood: likelihood.toLowerCase(),
+                timeline: timeline,
+                requirements: requirements
+            });
+
+            updateFundingTable();
+            showNotification('Funding source added successfully', 'success');
+        }
+
+        // Edit funding source
+        window.editFundingSource = function (index) {
+            const source = CostConfig.fundingSources[index];
+
+            const name = prompt('Edit funding source name:', source.name);
+            if (name === null) return;
+
+            const amount = prompt('Edit potential amount (KES):', source.potentialAmount);
+            if (amount === null) return;
+
+            const likelihood = prompt('Edit likelihood (high/medium/low):', source.likelihood);
+            if (likelihood === null) return;
+
+            const timeline = prompt('Edit timeline:', source.timeline);
+            if (timeline === null) return;
+
+            const requirements = prompt('Edit requirements:', source.requirements);
+            if (requirements === null) return;
+
+            CostConfig.fundingSources[index] = {
+                name: name,
+                potentialAmount: parseInt(amount),
+                likelihood: likelihood.toLowerCase(),
+                timeline: timeline,
+                requirements: requirements
+            };
+
+            updateFundingTable();
+            showNotification('Funding source updated successfully', 'success');
+        };
+
+        // Export cost report
+        function exportCostReport() {
+            showNotification('Generating comprehensive cost analysis report...', 'info');
+
+            const stats = CostState.costStats;
+            const date = new Date().toLocaleString();
+
+            const report = `
+GARISSA COUNTY WATER INFRASTRUCTURE COST ANALYSIS REPORT
+========================================================
+Generated: ${date}
+
+EXECUTIVE SUMMARY:
+- Total Boreholes Analyzed: ${stats.boreholes.length}
+- Average Borehole Cost: ${formatCurrency(stats.avgCost)}
+- Total Required Investment: ${formatCurrency(calculateNewBoreholeInvestment() + calculateRehabilitationInvestment() + calculateTreatmentInvestment())}
+- Implementation Timeline: 5 years
+
+DETAILED COST ANALYSIS:
+------------------------
+Average Borehole Characteristics:
+- Average Depth: ${stats.avgDepth.toFixed(0)} meters
+- Average Cost: ${formatCurrency(stats.avgCost)}
+- Cost Range: ${formatCurrency(stats.minCost)} - ${formatCurrency(stats.maxCost)}
+- Average Cost per m³: ${stats.avgCost > 0 && stats.boreholes.reduce((sum, b) => sum + b.yield, 0) > 0 ?
+                    formatCurrency(stats.avgCost / (stats.boreholes.reduce((sum, b) => sum + b.yield, 0) / stats.boreholes.length)) : 'N/A'}
+
+Cost Breakdown for Average Borehole (${stats.avgDepth.toFixed(0)}m):
+- Drilling: ${formatCurrency(stats.avgDepth * CostConfig.costParameters.drillingPerMeter)}
+- Casing: ${formatCurrency(stats.avgDepth * CostConfig.costParameters.casingPerMeter)}
+- Pump System & Testing: ${formatCurrency(CostConfig.costParameters.pumpSystem + CostConfig.costParameters.testing)}
+- Installation: ${formatCurrency(CostConfig.costParameters.installation)}
+- Contingency (${(CostConfig.costParameters.contingency * 100).toFixed(0)}%): ${formatCurrency((stats.avgDepth * (CostConfig.costParameters.drillingPerMeter + CostConfig.costParameters.casingPerMeter) +
+                        CostConfig.costParameters.pumpSystem + CostConfig.costParameters.testing + CostConfig.costParameters.installation) * CostConfig.costParameters.contingency)}
+
+INVESTMENT REQUIREMENTS:
+------------------------
+1. New Borehole Development (25 boreholes):
+   - Estimated Cost: ${formatCurrency(calculateNewBoreholeInvestment())}
+   - Priority: High potential areas
+
+2. Borehole Rehabilitation (${stats.nonOperationalCount} boreholes):
+   - Estimated Cost: ${formatCurrency(calculateRehabilitationInvestment())}
+   - Priority: Immediate water access restoration
+
+3. Water Treatment Systems (${stats.treatmentNeededCount} boreholes):
+   - Estimated Cost: ${formatCurrency(calculateTreatmentInvestment())}
+   - Priority: Health and safety
+
+4. Maintenance Fund (10% of new investment):
+   - Estimated Cost: ${formatCurrency(calculateNewBoreholeInvestment() * 0.10)}
+   - Priority: Sustainability
+
+5. Community Training:
+   - Estimated Cost: ${formatCurrency(5000000)}
+   - Priority: Capacity building
+
+TOTAL INVESTMENT REQUIRED: ${formatCurrency(
+                            calculateNewBoreholeInvestment() +
+                            calculateRehabilitationInvestment() +
+                            calculateTreatmentInvestment() +
+                            (calculateNewBoreholeInvestment() * 0.10) +
+                            5000000
+                        )}
+
+FUNDING SOURCES ANALYSIS:
+-------------------------
+${CostConfig.fundingSources.map(source =>
+                            `- ${source.name}: ${formatCurrency(source.potentialAmount)} (Likelihood: ${source.likelihood}, Timeline: ${source.timeline})`
+                        ).join('\n')}
+
+Total Potential Funding: ${formatCurrency(CostConfig.fundingSources.reduce((sum, source) => sum + source.potentialAmount, 0))}
+
+RECOMMENDATIONS:
+----------------
+1. Immediate Actions:
+   - Begin rehabilitation of ${stats.nonOperationalCount} non-operational boreholes
+   - Secure funding from County Government and community contributions
+   - Start community mobilization and training
+
+2. Short-term (1-2 years):
+   - Implement water treatment for ${stats.treatmentNeededCount} boreholes
+   - Begin phased drilling of new boreholes
+   - Establish maintenance protocols
+
+3. Medium-term (2-5 years):
+   - Complete all new borehole development
+   - Implement comprehensive monitoring system
+   - Strengthen community water management committees
+
+4. Sustainability Measures:
+   - Establish water user associations
+   - Implement cost-recovery mechanisms
+   - Regular maintenance and monitoring
+
+RISK ASSESSMENT:
+----------------
+- Funding Risk: Medium - Diversify funding sources
+- Technical Risk: Low - Use proven drilling techniques
+- Environmental Risk: Medium - Implement monitoring
+- Community Risk: Low - Ensure community participation
+
+DATA SOURCES:
+-------------
+- Acacia Water Data
+- Merti Database 2016
+- County Budget Office estimates
+- Contractor bid analysis
+- Water quality test results
+
+This report was generated by the Garissa County Water Infrastructure Cost Analysis System.
+            `;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `garissa_cost_analysis_report_${new Date().toISOString().slice(0, 10)}.txt`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            setTimeout(() => {
+                showNotification('Cost analysis report generated and downloaded', 'success');
+            }, 1500);
+        }
+
+        // Export cost data to CSV
+        function exportCostCSV() {
+            let csv = 'Water Point,Location,Depth (m),Status,Yield (m³/hr),Drilling Cost,Equipment Cost,Installation Cost,Total Cost,Cost per m³,Rehabilitation Needed,Treatment Needed\n';
+
+            CostState.filteredPoints.forEach(point => {
+                csv += `"${point.name || ''}","${point.admin_2 || point.admin_1 || ''}",${point.depth.toFixed(0)},"${point.status}",${point.yield.toFixed(1)},${point.drillingCost},${point.equipmentCost},${point.installationCost},${point.totalCost},${point.costPerCubicMeter.toFixed(0)},"${point.rehabilitationNeeded ? 'Yes' : 'No'}","${point.treatmentNeeded ? 'Yes' : 'No'}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `garissa_cost_analysis_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('Cost analysis data exported to CSV', 'success');
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            if (amount >= 1000000) {
+                return `KES ${(amount / 1000000).toFixed(1)}M`;
+            } else if (amount >= 1000) {
+                return `KES ${(amount / 1000).toFixed(1)}K`;
+            }
+            return `KES ${amount.toLocaleString()}`;
+        }
+
+        // Format currency short (for charts)
+        function formatCurrencyShort(amount) {
+            if (amount >= 1000000) {
+                return `KES ${(amount / 1000000).toFixed(1)}M`;
+            } else if (amount >= 1000) {
+                return `KES ${(amount / 1000).toFixed(0)}K`;
+            }
+            return `KES ${amount}`;
+        }
+
+        // Show loading overlay
+        function showLoading(message) {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading-overlay';
+            loadingDiv.id = 'cost-loading-overlay';
+            loadingDiv.innerHTML = `
+                <div class="loading-spinner"></div>
+                <div style="color: var(--secondary); font-weight: 500;">${message}</div>
+            `;
+            document.getElementById('cost-content').appendChild(loadingDiv);
+            CostState.isLoading = true;
+        }
+
+        // Hide loading overlay
+        function hideLoading() {
+            const loadingOverlay = document.getElementById('cost-loading-overlay');
+            if (loadingOverlay) {
+                loadingOverlay.remove();
+            }
+            CostState.isLoading = false;
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.animation = 'slideIn 0.3s ease reverse';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }
+            }, 5000);
+        }
+
+        // Global functions
+        window.showCostDetails = function (fid) {
+            const point = CostState.waterPoints.find(p => p.fid === fid);
+            if (point) {
+                alert(`Cost Details for ${point.name}:\n\n` +
+                    `Location: ${point.admin_2 || 'N/A'}\n` +
+                    `Depth: ${point.depth.toFixed(0)}m\n` +
+                    `Yield: ${point.yield.toFixed(1)} m³/hr\n` +
+                    `Status: ${point.status}\n` +
+                    `Drilling Cost: ${formatCurrency(point.drillingCost)}\n` +
+                    `Equipment Cost: ${formatCurrency(point.equipmentCost)}\n` +
+                    `Installation Cost: ${formatCurrency(point.installationCost)}\n` +
+                    `Total Cost: ${formatCurrency(point.totalCost)}\n` +
+                    `Cost per m³: ${point.costPerCubicMeter > 0 ? formatCurrency(point.costPerCubicMeter) : 'N/A'}\n` +
+                    `Rehabilitation Needed: ${point.rehabilitationNeeded ? 'Yes' : 'No'}\n` +
+                    `Treatment Needed: ${point.treatmentNeeded ? 'Yes' : 'No'}`);
+            }
+        };
+
+        window.showCostSimulator = function () {
+            showNotification('Cost simulation feature coming soon!', 'info');
+        };
+    </script>
+</body>
+
+</html>
